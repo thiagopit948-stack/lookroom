@@ -108,7 +108,7 @@ export async function executeSignUp(params: {
 
     return {
       ok: true,
-      redirectTo: '/conta',
+      redirectTo: '/feed',
     };
   }
 
@@ -178,7 +178,7 @@ export async function executeSignIn(params: {
 
   return {
     ok: true,
-    redirectTo: sanitizeInternalRedirectPath(nextPath, '/conta'),
+    redirectTo: sanitizeInternalRedirectPath(nextPath, '/feed'),
   };
 }
 
@@ -234,7 +234,7 @@ export async function executeCompleteOnboarding(params: {
       if (rpcError.message.includes('already been completed')) {
         return {
           ok: true,
-          redirectTo: '/conta',
+          redirectTo: '/feed',
         };
       }
       return {
@@ -263,7 +263,7 @@ export async function executeCompleteOnboarding(params: {
 
   return {
     ok: true,
-    redirectTo: '/conta',
+    redirectTo: '/feed',
   };
 }
 

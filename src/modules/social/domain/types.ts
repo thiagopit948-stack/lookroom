@@ -18,7 +18,7 @@ export interface LookPostSummary {
   readonly caption: string;
   readonly imageUrls: readonly string[];
   readonly tags: readonly string[];
-  readonly likesCount: number;
+  readonly reaction?: {total:number;liked:boolean};
   readonly commentsCount: number;
   readonly createdAt: string;
 }

@@ -1,8 +1,11 @@
 import 'server-only';
+import { DiscoveryUnavailable } from '../domain/discovery';
+import { profileMediaUrl } from '@/modules/profiles/domain/media-url';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { AppError } from '@/lib/errors';
 import { enforceRateLimit } from '@/lib/security/rate-limit';
+import { createSupabaseRestrictedAdminClient } from '@/lib/supabase/admin';
 import { buildSafeStorageObjectPath } from '@/modules/profiles/domain/schemas';
 import {
   MAX_LOOK_IMAGE_BYTES,
@@ -11,12 +14,19 @@ import {
 import {
   createLookMetadataSchema,
   cursorQuerySchema,
+  imageAltTextSchema,
   MAX_IMAGES_PER_LOOK,
   normalizeTagList,
   updateLookMetadataSchema,
 } from '@/modules/social/domain/schemas';
 import type { CursorPaginatedResult, LookPostSummary } from '@/modules/social/domain/types';
 import type { Phase3Database } from './db-overlay.types';
+import {
+  assertActiveMediaProfile,
+  isOwnedMediaPath,
+  LOOK_MEDIA_BUCKET,
+  removeMediaObjects,
+} from './media-storage';
 
 export interface RawUploadImageFile {
   readonly bytes: Uint8Array;
@@ -31,16 +41,16 @@ export interface LookPostMutationResult {
 }
 
 export interface EnrichedLookPost extends LookPostSummary {
+  readonly imageDescriptions: readonly (string | null)[];
+  readonly imageSizes: readonly { width: number; height: number }[];
   readonly authorUsername: string;
   readonly authorDisplayName: string;
+  readonly avatarUrl: string | undefined;
 }
 
 /**
- * Publica atomicamente um novo look:
- * 1. Valida sessão ativa, rate limit, metadados e tags normalizadas.
- * 2. Inspeciona magic bytes, dimensões e remove metadados EXIF/GPS de cada imagem (1..4).
- * 3. Realiza upload seguro para `<userId>/<uuid>.<ext>` no bucket privado `look-media`.
- * 4. Invoca a RPC transacional `create_look_post` (fazendo rollback dos arquivos no Storage caso falhe).
+ * Valida e reencoda todas as imagens antes do upload. A RPC transacional
+ * vincula os arquivos já armazenados ao post.
  */
 export async function executeCreateLookPost(params: {
   readonly supabase: SupabaseClient<Phase3Database>;
@@ -56,7 +66,7 @@ export async function executeCreateLookPost(params: {
   }
 
   enforceRateLimit({
-    key: `social:create-post:${user.id}:${params.clientIpKey}`,
+    key: `social:create-post:${user.id}`,
     maxRequests: 6,
     windowMs: 60_000,
   });
@@ -84,27 +94,33 @@ export async function executeCreateLookPost(params: {
 
   const normalizedTags = normalizeTagList(parsedMeta.data.tags);
 
-  // Fase 1: Validação binária + remoção de EXIF/GPS em memória antes de qualquer I/O externo
-  const preparedImages = params.rawImages.map((img, idx) => {
-    const sanitized = validateAndSanitizeImageBuffer(img.bytes, MAX_LOOK_IMAGE_BYTES);
-    const storagePath = buildSafeStorageObjectPath(user.id, sanitized.extension);
-    const altText = parsedMeta.data.altTexts[idx] ?? img.altText;
+  const altTexts = validateImageAltTexts(params.rawImages, parsedMeta.data.altTexts);
+  if (altTexts === null) {
+    return { ok: false, fieldErrors: { altTexts: 'Use até 200 caracteres no texto alternativo.' } };
+  }
 
-    return {
+  await assertActiveMediaProfile(params.supabase, user.id);
+  const preparedImages = [];
+  for (const [index, image] of params.rawImages.entries()) {
+    const sanitized = await validateAndSanitizeImageBuffer(image.bytes, MAX_LOOK_IMAGE_BYTES);
+    preparedImages.push({
       sanitized,
-      storagePath,
-      altText: altText && altText.trim().length > 0 ? altText.trim() : null,
-    };
-  });
+      storagePath: buildSafeStorageObjectPath(user.id, sanitized.extension),
+      altText: altTexts[index] || null,
+    });
+  }
 
-  // Fase 2: Upload para o bucket privado `look-media` com compensação em caso de falha
-  const uploadedPaths: string[] = [];
+  const admin = createSupabaseRestrictedAdminClient<Phase3Database>();
+  const attemptedPaths: string[] = [];
+  let canRemoveUploads = true;
   try {
     for (const item of preparedImages) {
-      const { error: uploadErr } = await params.supabase.storage
-        .from('look-media')
+      attemptedPaths.push(item.storagePath);
+      const { error: uploadErr } = await admin.storage
+        .from(LOOK_MEDIA_BUCKET)
         .upload(item.storagePath, item.sanitized.sanitizedBytes, {
           contentType: item.sanitized.mimeType,
+          cacheControl: '0',
           upsert: false,
         });
 
@@ -115,7 +131,6 @@ export async function executeCreateLookPost(params: {
           500,
         );
       }
-      uploadedPaths.push(item.storagePath);
     }
 
     const rpcImagesPayload = preparedImages.map((item) => ({
@@ -127,13 +142,18 @@ export async function executeCreateLookPost(params: {
       altText: item.altText,
     }));
 
-    const { data: postId, error: rpcErr } = await params.supabase.rpc('create_look_post', {
+    // A transport failure does not say whether PostgreSQL committed the post.
+    canRemoveUploads = false;
+    const { data: postId, error: rpcErr, status } = await admin.rpc('create_validated_look_post', {
+      p_actor_id: user.id,
       p_caption: parsedMeta.data.caption,
       p_images: rpcImagesPayload,
       p_tags: normalizedTags,
     });
 
     if (rpcErr || !postId) {
+      canRemoveUploads = status >= 400 && status < 500
+        && /^(22|23|42)[A-Z0-9]{3}$/.test(rpcErr?.code ?? '');
       throw new AppError(
         'INTERNAL_ERROR',
         'Não foi possível concluir o registro da publicação.',
@@ -147,8 +167,10 @@ export async function executeCreateLookPost(params: {
       message: 'Look publicado com sucesso!',
     };
   } catch (err) {
-    if (uploadedPaths.length > 0) {
-      await params.supabase.storage.from('look-media').remove(uploadedPaths);
+    if (canRemoveUploads) {
+      await removeMediaObjects(admin, LOOK_MEDIA_BUCKET, attemptedPaths);
+    } else {
+      console.error('LookRoom: publicação ficou com resultado indeterminado.', { images: attemptedPaths.length });
     }
 
     if (err instanceof AppError) {
@@ -159,6 +181,19 @@ export async function executeCreateLookPost(params: {
       message: 'Ocorreu um erro ao publicar seu look.',
     };
   }
+}
+
+function validateImageAltTexts(
+  images: readonly RawUploadImageFile[],
+  metadata: readonly (string | undefined)[],
+): (string | undefined)[] | null {
+  const texts = [];
+  for (const [index, image] of images.entries()) {
+    const parsed = imageAltTextSchema.safeParse(metadata[index] ?? image.altText);
+    if (!parsed.success) return null;
+    texts.push(parsed.data);
+  }
+  return texts;
 }
 
 /**
@@ -172,12 +207,12 @@ export async function executeUpdateLookPost(params: {
   const { data: userData, error: authErr } = await params.supabase.auth.getUser();
   const user = userData?.user;
 
-  if (authErr || !user || user.is_anonymous === true) {
+  if (authErr || !user || user.is_anonymous === true || !user.email_confirmed_at) {
     throw new AppError('UNAUTHORIZED', 'Faça login para editar sua publicação.', 401);
   }
 
   enforceRateLimit({
-    key: `social:update-post:${user.id}:${params.clientIpKey}`,
+    key: `social:update-post:${user.id}`,
     maxRequests: 10,
     windowMs: 60_000,
   });
@@ -196,7 +231,9 @@ export async function executeUpdateLookPost(params: {
 
   const normalizedTags = normalizeTagList(parsed.data.tags);
 
-  const { data: updatedId, error: rpcErr } = await params.supabase.rpc('update_look_post', {
+  const admin = createSupabaseRestrictedAdminClient<Phase3Database>();
+  const { data: updatedId, error: rpcErr } = await admin.rpc('update_owned_look_post', {
+    p_actor_id: user.id,
     p_post_id: parsed.data.postId,
     p_caption: parsed.data.caption,
     p_tags: normalizedTags,
@@ -230,56 +267,52 @@ export async function executeDeleteOwnLookPost(params: {
   const { data: userData, error: authErr } = await params.supabase.auth.getUser();
   const user = userData?.user;
 
-  if (authErr || !user || user.is_anonymous === true) {
+  if (authErr || !user || user.is_anonymous === true || !user.email_confirmed_at) {
     throw new AppError('UNAUTHORIZED', 'Faça login para excluir sua publicação.', 401);
   }
 
   enforceRateLimit({
-    key: `social:delete-post:${user.id}:${params.clientIpKey}`,
+    key: `social:delete-post:${user.id}`,
     maxRequests: 10,
     windowMs: 60_000,
   });
 
-  const { data: postImages } = await params.supabase
-    .from('post_images')
-    .select('storage_path')
-    .eq('post_id', params.postId);
-
-  const { data: deletedRows, error: delErr } = await params.supabase
-    .from('posts')
-    .delete()
-    .eq('id', params.postId)
-    .eq('author_id', user.id)
-    .select('id');
-
-  if (delErr || !deletedRows || deletedRows.length === 0) {
-    throw new AppError(
-      'FORBIDDEN',
-      'Publicação não encontrada ou você não possui permissão para excluí-la.',
-      403,
-    );
+  const admin = createSupabaseRestrictedAdminClient<Phase3Database>();
+  const { data: deletedPaths, error } = await admin.rpc('delete_owned_look_post', {
+    p_actor_id: user.id,
+    p_post_id: params.postId,
+  });
+  if (error?.code === '42501') {
+    throw new AppError('FORBIDDEN', 'Publicação indisponível para exclusão.', 403);
+  }
+  if (error || !deletedPaths) {
+    return { ok: false, message: 'Não foi possível confirmar a exclusão da publicação.' };
   }
 
-  const storagePaths = (postImages ?? []).map((row) => row.storage_path);
-  if (storagePaths.length > 0) {
-    await params.supabase.storage.from('look-media').remove(storagePaths);
-  }
+  const ownedPaths = deletedPaths.filter((path) => isOwnedMediaPath(path, user.id));
+  const cleanup = await Promise.all([
+    removeMediaObjects(admin, LOOK_MEDIA_BUCKET, ownedPaths),
+    removeMediaObjects(admin, 'look-media', ownedPaths),
+  ]);
 
   return {
     ok: true,
     postId: params.postId,
-    message: 'Publicação excluída permanentemente.',
+    message: cleanup.every(Boolean)
+      ? 'Publicação excluída permanentemente.'
+      : 'Publicação excluída. A remoção dos arquivos não pôde ser confirmada.',
   };
 }
 
 /**
  * Consulta looks visíveis ao usuário atual com paginação determinística por cursor `(created_at, id)`.
- * Tolera graciosamente a ausência das tabelas enquanto a Migração 0002 aguarda aplicação.
  */
 export async function fetchCursorPaginatedLooks(params: {
   readonly supabase: SupabaseClient<Phase3Database>;
   readonly authorId?: string;
   readonly tagSlug?: string;
+  readonly discovery?: {term?:string;tag?:string;lookId?:string};
+  readonly followingViewerId?: string;
   readonly rawCursor?: unknown;
 }): Promise<CursorPaginatedResult<EnrichedLookPost>> {
   const cursor = cursorQuerySchema.parse(params.rawCursor ?? {});
@@ -309,9 +342,16 @@ export async function fetchCursorPaginatedLooks(params: {
     }
   }
 
-  let query = params.supabase
-    .from('posts')
-    .select('id, author_id, caption, created_at')
+  const posts = params.supabase.from('posts');
+  const fields = 'id, author_id, caption, created_at';
+  // The two inner embeds filter root posts before ORDER BY and LIMIT.
+  const source = params.followingViewerId
+    ? posts.select('id,author_id,caption,created_at,author:profiles!posts_author_id_fkey!inner(id,relationship:follows!follows_following_id_fkey!inner(status))')
+        .eq('author.relationship.follower_id', params.followingViewerId)
+        .eq('author.relationship.status', 'accepted')
+        .eq('author.is_suspended', false)
+    : posts.select(fields);
+  let query = source
     .eq('is_hidden_by_moderation', false)
     .order('created_at', { ascending: false })
     .order('id', { ascending: false })
@@ -331,64 +371,71 @@ export async function fetchCursorPaginatedLooks(params: {
     );
   }
 
-  const { data: postRows, error } = await query;
-  if (error || !postRows || postRows.length === 0) {
+  const {data:postRows,error} = params.discovery ? await params.supabase.rpc('discover_looks',{
+    term:params.discovery.term ?? '', tag:params.discovery.tag ?? null, look_id:params.discovery.lookId ?? null,
+    before_time:cursor.cursorCreatedAt ?? null,before_id:cursor.cursorId ?? null,page_size:fetchLimit,
+  }) : await query;
+  if (params.discovery && error?.code==='PGRST202') throw new DiscoveryUnavailable();
+  if (error) throw new Error('Falha ao consultar publicações.');
+  if (!postRows || postRows.length === 0) {
     return { items: [], nextCursor: null };
   }
 
   const hasMore = postRows.length > cursor.limit;
   const pagePosts = hasMore ? postRows.slice(0, cursor.limit) : postRows;
+  const items = await enrichLookRows(params.supabase,pagePosts);
+  const lastPost = pagePosts[pagePosts.length - 1];
+  const nextCursor =
+    hasMore && lastPost
+      ? {
+          createdAt: lastPost.created_at,
+          id: lastPost.id,
+        }
+      : null;
+
+  return { items, nextCursor };
+}
+
+export async function enrichLookRows(supabase: SupabaseClient<Phase3Database>, pagePosts: {id:string;author_id:string;caption:string;created_at:string}[]) {
+  if (!pagePosts.length) return [];
   const postIds = pagePosts.map((p) => p.id);
   const authorIds = Array.from(new Set(pagePosts.map((p) => p.author_id)));
 
-  const [{ data: profilesData }, { data: imagesData }, { data: postTagsData }] = await Promise.all([
-    params.supabase
+  const [profiles, images, postTags] = await Promise.all([
+    supabase
       .from('profiles')
-      .select('id, username, display_name')
+      .select('*')
+      .eq('is_suspended', false)
       .in('id', authorIds),
-    params.supabase
+    supabase
       .from('post_images')
-      .select('post_id, storage_path, sort_order')
+      .select('id, post_id, sort_order, alt_text, width, height')
       .in('post_id', postIds)
+      .eq('is_server_validated', true)
       .order('sort_order', { ascending: true }),
-    params.supabase.from('post_tags').select('post_id, tag_id').in('post_id', postIds),
+    supabase.from('post_tags').select('post_id, tag_id').in('post_id', postIds),
   ]);
 
+  if (profiles.error || images.error || postTags.error) throw new Error('Falha ao carregar os looks.');
+  const profilesData = profiles.data;
+  const imagesData = images.data;
+  const postTagsData = postTags.data;
   const tagIds = Array.from(new Set((postTagsData ?? []).map((pt) => pt.tag_id)));
-  const { data: tagsData } =
+  const { data: tagsData, error: tagsError } =
     tagIds.length > 0
-      ? await params.supabase.from('tags').select('id, slug').in('id', tagIds)
-      : { data: [] as Array<{ id: string; slug: string }> };
+      ? await supabase.from('tags').select('id, slug').in('id', tagIds)
+      : { error: null, data: [] as Array<{ id: string; slug: string }> };
 
-  // Gera URLs assinadas de curta duração (1 hora) exclusivamente para as imagens já autorizadas pelo RLS
-  const allStoragePaths = (imagesData ?? []).map((img) => img.storage_path);
-  const signedUrlMap = new Map<string, string>();
-  if (allStoragePaths.length > 0) {
-    const { data: signedList } = await params.supabase.storage
-      .from('look-media')
-      .createSignedUrls(allStoragePaths, 3600);
-
-    for (const entry of signedList ?? []) {
-      if (entry.path && entry.signedUrl) {
-        signedUrlMap.set(entry.path, entry.signedUrl);
-      }
-    }
-  }
-
+  if (tagsError) throw new Error('Falha ao carregar hashtags.');
   const profileMap = new Map(
-    (profilesData ?? []).map((p) => [p.id, { username: p.username, displayName: p.display_name }]),
+    (profilesData ?? []).map((p) => [p.id, { username: p.username, displayName: p.display_name, avatarUrl: profileMediaUrl(p.id,'avatar',p.avatar_path) }]),
   );
   const tagSlugById = new Map((tagsData ?? []).map((t) => [t.id, t.slug]));
 
-  const items: EnrichedLookPost[] = pagePosts.map((post) => {
-    const author = profileMap.get(post.author_id) ?? {
-      username: 'criador',
-      displayName: 'Criador LookRoom',
-    };
-    const imgs = (imagesData ?? [])
-      .filter((img) => img.post_id === post.id)
-      .map((img) => signedUrlMap.get(img.storage_path))
-      .filter((url): url is string => Boolean(url));
+  const items: EnrichedLookPost[] = pagePosts.flatMap((post) => {
+    const author = profileMap.get(post.author_id);
+    if (!author) return [];
+    const images = imagesData.filter(img => img.post_id === post.id);
 
     const tags = (postTagsData ?? [])
       .filter((pt) => pt.post_id === post.id)
@@ -400,23 +447,16 @@ export async function fetchCursorPaginatedLooks(params: {
       authorId: post.author_id,
       authorUsername: author.username,
       authorDisplayName: author.displayName,
+      avatarUrl: author.avatarUrl,
       caption: post.caption,
-      imageUrls: imgs,
+      imageUrls: images.map(img => `/api/looks/media/${img.id}`),
+      imageDescriptions: images.map(img => img.alt_text),
+      imageSizes: images.map(({width, height}) => ({width, height})),
       tags,
-      likesCount: 0,
       commentsCount: 0,
       createdAt: post.created_at,
     };
   });
 
-  const lastPost = pagePosts[pagePosts.length - 1];
-  const nextCursor =
-    hasMore && lastPost
-      ? {
-          createdAt: lastPost.created_at,
-          id: lastPost.id,
-        }
-      : null;
-
-  return { items, nextCursor };
+  return items;
 }

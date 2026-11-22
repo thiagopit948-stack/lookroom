@@ -9,11 +9,11 @@ import type { Database } from './database.types';
  * Cliente Supabase SSR para Server Components, Server Actions e Route Handlers.
  * Opera sempre sob a identidade autenticada do usuário e respeita o RLS.
  */
-export async function createSupabaseServerClient() {
+export async function createSupabaseServerClient<DB = Database>() {
   const env = getValidatedPublicEnv();
   const cookieStore = await cookies();
 
-  return createServerClient<Database>(
+  return createServerClient<DB>(
     env.NEXT_PUBLIC_SUPABASE_URL,
     env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     {

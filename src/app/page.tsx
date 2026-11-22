@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { Palette, ShieldCheck, Sparkles, Trophy } from 'lucide-react';
 import { SiteHeader } from '@/components/layout/site-header';
@@ -11,10 +12,10 @@ export default async function HomePage() {
     getDictionary(DEFAULT_LOCALE),
     getAuthenticatedSessionContext(),
   ]);
-  const activeUsername =
-    session.status === 'active' || session.status === 'suspended'
-      ? session.profile.username
-      : null;
+  if (session.status === 'active') redirect('/feed');
+  if (session.status === 'needs_onboarding') redirect('/onboarding');
+  if (session.status === 'suspended') redirect('/conta');
+  const activeUsername = null;
 
   return (
     <div className="flex min-h-screen flex-col">

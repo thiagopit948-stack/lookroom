@@ -1,8 +1,10 @@
 import 'server-only';
+import sharp from 'sharp';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { AppError } from '@/lib/errors';
 import { enforceRateLimit } from '@/lib/security/rate-limit';
+import { createSupabaseRestrictedAdminClient } from '@/lib/supabase/admin';
 import { usernameSchema } from '@/modules/auth/domain/schemas';
 import {
   buildSafeStorageObjectPath,
@@ -15,6 +17,11 @@ import {
   validateAndSanitizeImageBuffer,
 } from '@/modules/social/domain/media-security';
 import type { Phase3Database } from '@/modules/social/server/db-overlay.types';
+import {
+  assertActiveMediaProfile,
+  PROFILE_MEDIA_BUCKET,
+  removeMediaObjects,
+} from '@/modules/social/server/media-storage';
 
 export interface ProfileMutationResult {
   readonly ok: boolean;
@@ -99,25 +106,57 @@ export async function executeUpdateOwnProfile(params: {
 }
 
 /**
- * Valida magic bytes, remove metadados EXIF/GPS e envia mídia de perfil (`avatar` ou `banner`)
- * exclusivamente para a pasta privada `<userId>/...` no bucket `profile-media`.
+ * Reencoda a mídia e a armazena na pasta privada do titular.
+ * O caminho retornado é interno e fica reservado para a vinculação ao perfil.
  */
 export async function uploadSanitizedProfileAsset(params: {
   readonly supabase: SupabaseClient<Phase3Database>;
   readonly userId: string;
   readonly rawBytes: Uint8Array;
+  readonly framing?: {kind:'avatar'|'banner';position:number};
 }): Promise<{ readonly storagePath: string }> {
-  const sanitized = validateAndSanitizeImageBuffer(params.rawBytes, MAX_PROFILE_MEDIA_BYTES);
-  const storagePath = buildSafeStorageObjectPath(params.userId, sanitized.extension);
+  const { data, error: authError } = await params.supabase.auth.getUser();
+  const user = data?.user;
+  if (authError || !user || user.is_anonymous || !user.email_confirmed_at) {
+    throw new AppError('UNAUTHORIZED', 'Sessão confirmada obrigatória para enviar imagens.', 401);
+  }
+  if (params.userId !== user.id) {
+    throw new AppError('FORBIDDEN', 'Você só pode enviar imagens para o próprio perfil.', 403);
+  }
 
-  const { error } = await params.supabase.storage
-    .from('profile-media')
-    .upload(storagePath, sanitized.sanitizedBytes, {
-      contentType: sanitized.mimeType,
-      upsert: false,
-    });
+  enforceRateLimit({ key: `profile:upload:${user.id}`, maxRequests: 10, windowMs: 60_000 });
 
-  if (error) {
+  await assertActiveMediaProfile(params.supabase, user.id);
+  const sanitized = await validateAndSanitizeImageBuffer(params.rawBytes, MAX_PROFILE_MEDIA_BYTES);
+  let bytes = sanitized.sanitizedBytes;
+  if (params.framing) {
+    const {kind,position} = params.framing;
+    if (!Number.isInteger(position) || position < 0 || position > 100) {
+      throw new AppError('VALIDATION_ERROR','Posição de recorte inválida.');
+    }
+    const ratio = kind === 'avatar' ? 1 : 4;
+    const height = Math.min(sanitized.height, Math.floor(sanitized.width / ratio));
+    const width = height * ratio;
+    bytes = await sharp(bytes).extract({
+      width, height,
+      left: Math.round((sanitized.width - width) * position / 100),
+      top: Math.round((sanitized.height - height) * position / 100),
+    }).resize({width:kind === 'avatar' ? 512 : 1600,withoutEnlargement:true}).toBuffer();
+    if (bytes.byteLength > MAX_PROFILE_MEDIA_BYTES) throw new AppError('VALIDATION_ERROR','Recorte maior que 3 MiB.');
+  }
+  const storagePath = buildSafeStorageObjectPath(user.id, sanitized.extension);
+  const admin = createSupabaseRestrictedAdminClient<Phase3Database>();
+
+  try {
+    const { error } = await admin.storage.from(PROFILE_MEDIA_BUCKET)
+      .upload(storagePath, bytes, {
+        contentType: sanitized.mimeType,
+        cacheControl: '0',
+        upsert: false,
+      });
+    if (error) throw error;
+  } catch {
+    await removeMediaObjects(admin, PROFILE_MEDIA_BUCKET, [storagePath]);
     throw new AppError(
       'INTERNAL_ERROR',
       'Não foi possível armazenar a imagem de perfil com segurança.',
@@ -151,23 +190,13 @@ export async function fetchVisibleProfileByUsername(params: {
     return null;
   }
 
-  // Contadores tolerantes caso a Migração 0002 ainda não tenha sido aplicada no ambiente
-  const [postsCountRes, followersCountRes, followingCountRes] = await Promise.all([
-    params.supabase
-      .from('posts')
-      .select('id', { count: 'exact', head: true })
-      .eq('author_id', profile.id),
-    params.supabase
-      .from('follows')
-      .select('follower_id', { count: 'exact', head: true })
-      .eq('following_id', profile.id)
-      .eq('status', 'accepted'),
-    params.supabase
-      .from('follows')
-      .select('following_id', { count: 'exact', head: true })
-      .eq('follower_id', profile.id)
-      .eq('status', 'accepted'),
+  const [postsCountRes, social] = await Promise.all([
+    params.supabase.from('posts').select('id', { count:'exact', head:true }).eq('author_id',profile.id),
+    params.supabase.rpc('social_profile_state',{handle:profile.username}),
   ]);
+  if (social.error || !social.data || typeof social.data !== 'object' || Array.isArray(social.data)) return null;
+  const {followers,following} = social.data;
+  if (typeof followers !== 'number' || typeof following !== 'number') return null;
 
   return {
     id: profile.id,
@@ -178,8 +207,8 @@ export async function fetchVisibleProfileByUsername(params: {
     bannerUrl: profile.banner_url,
     level: 1,
     postsCount: postsCountRes.count ?? 0,
-    followersCount: followersCountRes.count ?? 0,
-    followingCount: followingCountRes.count ?? 0,
+    followersCount: followers,
+    followingCount: following,
     visibility: profile.visibility === 'public' ? 'public' : 'followers_only',
   };
 }
@@ -191,7 +220,7 @@ export async function searchVisibleProfiles(params: {
   readonly supabase: SupabaseClient<Phase3Database>;
   readonly rawQuery: string;
   readonly limit?: number;
-}): Promise<readonly PublicProfileIdentity[]> {
+}): Promise<readonly { username:string; displayName:string }[]> {
   const parsedQuery = profileSearchQuerySchema.safeParse(params.rawQuery);
   if (!parsedQuery.success || !parsedQuery.data) {
     return [];
@@ -200,23 +229,7 @@ export async function searchVisibleProfiles(params: {
   const safeTerm = parsedQuery.data.toLowerCase();
   const limit = Math.min(Math.max(params.limit ?? 12, 1), 24);
 
-  const { data } = await params.supabase
-    .from('profiles')
-    .select('id, username, display_name, bio, avatar_url, banner_url, visibility')
-    .or(`username.ilike.%${safeTerm}%,display_name.ilike.%${safeTerm}%`)
-    .limit(limit);
-
-  return (data ?? []).map((row) => ({
-    id: row.id,
-    username: row.username,
-    displayName: row.display_name,
-    bio: row.bio,
-    avatarUrl: row.avatar_url,
-    bannerUrl: row.banner_url,
-    level: 1,
-    postsCount: 0,
-    followersCount: 0,
-    followingCount: 0,
-    visibility: row.visibility === 'public' ? 'public' : 'followers_only',
-  }));
+  const {data,error} = await params.supabase.rpc('social_directory',{term:safeTerm,page_size:limit});
+  if (error) throw new Error('Falha ao pesquisar perfis.');
+  return (data ?? []).map(row => ({username:row.username,displayName:row.display_name}));
 }

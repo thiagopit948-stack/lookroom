@@ -10,7 +10,6 @@ export default async function SignUpPage() {
         <h1 id="signup-heading" className="text-2xl font-bold tracking-tight text-foreground">
           {dict.auth.signUp.title}
         </h1>
-        <p className="text-sm text-muted">{dict.auth.signUp.subtitle}</p>
       </div>
 
       <SignUpForm copy={dict.auth} />

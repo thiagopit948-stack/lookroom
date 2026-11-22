@@ -217,7 +217,7 @@ describe('Auth SSR, Session Context, Route Guards, Onboarding & LGPD Account Del
       },
     });
 
-    expect(successResult).toEqual({ ok: true, redirectTo: '/conta' });
+    expect(successResult).toEqual({ ok: true, redirectTo: '/feed' });
     expect(updateUserMock).toHaveBeenCalledOnce();
   });
 

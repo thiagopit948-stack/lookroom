@@ -8,6 +8,11 @@ export const PROTECTED_ROUTE_PREFIXES = [
   '/onboarding',
   '/atualizar-senha',
   '/admin',
+  '/feed',
+  '/explorar',
+  '/busca',
+  '/hashtags',
+  '/perfil',
 ] as const;
 
 export const GUEST_ONLY_ROUTES = ['/entrar', '/criar-conta'] as const;
@@ -83,7 +88,7 @@ export async function updateSessionAndGuardRoutes(request: NextRequest): Promise
 
   if (isGuestOnlyRoutePath(pathname) && isVerifiedUser) {
     const accountUrl = request.nextUrl.clone();
-    accountUrl.pathname = '/conta';
+    accountUrl.pathname = '/feed';
     accountUrl.search = '';
     return NextResponse.redirect(accountUrl);
   }

@@ -87,12 +87,7 @@ export function SignInForm({
         <Alert variant="error">{copy.callbackErrorNotice}</Alert>
       ) : null}
 
-      <PreparedOAuthSlots
-        sectionLabel={copy.oauthSectionLabel}
-        googleLabel={copy.googleComingSoon}
-        discordLabel={copy.discordComingSoon}
-        dividerLabel={copy.emailDivider}
-      />
+
 
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <FormField id="signin-email" label={copy.signIn.emailLabel} error={errors.email}>
@@ -144,6 +139,14 @@ export function SignInForm({
           {copy.signIn.submitButton}
         </Button>
       </form>
+
+      <PreparedOAuthSlots
+        sectionLabel={copy.oauthSectionLabel}
+        googleLabel={copy.googleComingSoon}
+        discordLabel={copy.discordComingSoon}
+        dividerLabel={copy.emailDivider}
+        availabilityLabel={copy.oauthAvailability}
+      />
 
       <p className="text-center text-xs text-muted">
         {copy.signIn.noAccountPrompt}{' '}

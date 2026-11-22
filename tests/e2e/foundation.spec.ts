@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test.describe('LookRoom 2.0 — Foundation UI, A11y, Theme, Route Protection & Security Headers', () => {
+test.describe('LookRoom — Foundation UI, A11y, Theme, Route Protection & Security Headers', () => {
   test('delivers security headers and renders localized pt-BR landing with theme toggle', async ({
     page,
   }) => {
@@ -30,7 +30,7 @@ test.describe('LookRoom 2.0 — Foundation UI, A11y, Theme, Route Protection & S
     await page.goto('/criar-conta');
 
     await expect(page.getByRole('heading', { level: 1 })).toContainText(
-      'Criar conta no LookRoom 2.0',
+      'Criar sua conta',
     );
     await expect(page.getByRole('button', { name: /Google/i })).toBeDisabled();
     await expect(page.getByRole('button', { name: /Discord/i })).toBeDisabled();
@@ -52,7 +52,7 @@ test.describe('LookRoom 2.0 — Foundation UI, A11y, Theme, Route Protection & S
   }) => {
     await page.goto('/conta');
     await expect(page).toHaveURL(/\/entrar\?next=%2Fconta/);
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Entrar no LookRoom 2.0');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Entrar na sua conta');
 
     await page.goto('/onboarding');
     await expect(page).toHaveURL(/\/entrar\?next=%2Fonboarding/);

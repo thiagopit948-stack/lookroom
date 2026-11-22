@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { LogOut, Sparkles, UserCheck } from 'lucide-react';
+import { LogOut, UserCheck } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { Button } from '@/components/ui/button';
 import type { AppDictionary } from '@/i18n';
@@ -17,19 +17,7 @@ export function SiteHeader({ dict, authenticatedUsername = null }: SiteHeaderPro
         aria-label={dict.a11y.mainNavigation}
         className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8"
       >
-        <Link href="/" className="flex items-center gap-2.5 rounded-xl py-1 pr-2">
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-brand-primary/15 text-brand-primary">
-            <Sparkles className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <span className="flex items-baseline gap-1.5">
-            <span className="text-lg font-bold tracking-tight text-foreground">
-              {dict.brand.name}
-            </span>
-            <span className="rounded-md bg-brand-secondary/15 px-1.5 py-0.5 text-xs font-semibold text-brand-secondary tabular-nums">
-              {dict.brand.edition}
-            </span>
-          </span>
-        </Link>
+        <Link href="/" className="rounded-md font-serif text-3xl italic tracking-tight text-foreground">{dict.brand.name}</Link>
 
         <div className="flex items-center gap-2 sm:gap-3">
           <ThemeToggle

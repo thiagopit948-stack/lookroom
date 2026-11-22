@@ -119,12 +119,7 @@ export function SignUpForm({ copy }: SignUpFormProps) {
 
   return (
     <div className="space-y-6">
-      <PreparedOAuthSlots
-        sectionLabel={copy.oauthSectionLabel}
-        googleLabel={copy.googleComingSoon}
-        discordLabel={copy.discordComingSoon}
-        dividerLabel={copy.emailDivider}
-      />
+
 
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <FormField
@@ -264,6 +259,14 @@ export function SignUpForm({ copy }: SignUpFormProps) {
           {copy.signUp.submitButton}
         </Button>
       </form>
+
+      <PreparedOAuthSlots
+        sectionLabel={copy.oauthSectionLabel}
+        googleLabel={copy.googleComingSoon}
+        discordLabel={copy.discordComingSoon}
+        dividerLabel={copy.emailDivider}
+        availabilityLabel={copy.oauthAvailability}
+      />
 
       <p className="text-center text-xs text-muted">
         {copy.signUp.alreadyHaveAccountPrompt}{' '}

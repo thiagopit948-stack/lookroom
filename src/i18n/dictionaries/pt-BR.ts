@@ -1,6 +1,6 @@
 export const ptBRDictionary = {
   meta: {
-    title: 'LookRoom 2.0 — Moda Gamer, Identidade Visual & Comunidade Criativa',
+    title: 'LookRoom — Moda Gamer, Identidade Visual & Comunidade Criativa',
     description:
       'Compartilhe looks, personalize seu perfil em tempo real e evolua sua jornada fashion com segurança e estilo próprio.',
   },
@@ -24,7 +24,6 @@ export const ptBRDictionary = {
   },
   brand: {
     name: 'LookRoom',
-    edition: '2.0',
     tagline: 'Sua passarela digital de moda gamer e expressão criativa',
   },
   hero: {
@@ -63,15 +62,16 @@ export const ptBRDictionary = {
   },
   auth: {
     oauthSectionLabel: 'Acesso social (preparado para fases futuras)',
-    googleComingSoon: 'Continuar com Google (em breve)',
-    discordComingSoon: 'Continuar com Discord (em breve)',
-    emailDivider: 'ou utilize seu e-mail',
+    googleComingSoon: 'Continuar com Google',
+    discordComingSoon: 'Continuar com Discord',
+    emailDivider: 'ou',
+    oauthAvailability: 'Em breve',
     callbackErrorNotice:
       'O link de confirmação ou recuperação é inválido ou expirou. Solicite um novo link ou faça login.',
     accountDeletedNotice:
       'Sua conta e seus dados pessoais foram excluídos permanentemente conforme solicitado.',
     signIn: {
-      title: 'Entrar no LookRoom 2.0',
+      title: 'Entrar na sua conta',
       subtitle: 'Acesse sua passarela, seu inventário e suas criações.',
       emailLabel: 'E-mail',
       emailPlaceholder: 'voce@exemplo.com',
@@ -83,7 +83,7 @@ export const ptBRDictionary = {
       createAccountLink: 'Criar conta gratuita',
     },
     signUp: {
-      title: 'Criar conta no LookRoom 2.0',
+      title: 'Criar sua conta',
       subtitle: 'Escolha seu @username exclusivo e personalize sua identidade.',
       usernameLabel: 'Nome de usuário (@username)',
       usernameHint: 'De 3 a 24 caracteres: letras minúsculas, números ou sublinhado (_).',
@@ -100,7 +100,7 @@ export const ptBRDictionary = {
       minorProtectionNotice:
         'Proteção reforçada ativa (13 a 17 anos): perfil com privacidade protetiva por padrão e bloqueio automático de compras reais e anúncios recompensados.',
       underAgeErrorNotice:
-        'Cadastro indisponível: é necessário ter pelo menos 13 anos para criar uma conta no LookRoom 2.0.',
+        'Cadastro indisponível: é necessário ter pelo menos 13 anos para criar uma conta no LookRoom.',
       termsLabel:
         'Li e concordo com os Termos de Uso e a Política de Privacidade (LGPD), incluindo a minimização de dados pessoais.',
       submitButton: 'Criar minha conta',
@@ -109,13 +109,13 @@ export const ptBRDictionary = {
       checkEmailTitle: 'Confirme seu e-mail para ativar sua conta',
     },
     onboarding: {
-      title: 'Concluir perfil no LookRoom 2.0',
+      title: 'Concluir perfil no LookRoom',
       subtitle:
         'Seu e-mail foi confirmado! Confirme os dados finais para criar seu perfil com proteção por padrão.',
       submitButton: 'Concluir criação do perfil',
     },
     recoverPassword: {
-      title: 'Recuperar acesso',
+      title: 'Recuperar senha',
       subtitle: 'Informe seu e-mail cadastrado para receber o link seguro de redefinição.',
       emailLabel: 'E-mail da conta',
       emailPlaceholder: 'voce@exemplo.com',
@@ -123,7 +123,7 @@ export const ptBRDictionary = {
       backToSignIn: 'Voltar para o login',
     },
     updatePassword: {
-      title: 'Definir nova senha',
+      title: 'Redefinir senha',
       subtitle: 'Escolha uma senha forte e exclusiva para proteger sua conta.',
       passwordLabel: 'Nova senha',
       passwordHint: 'Mínimo de 10 caracteres, contendo letra e número.',
@@ -132,7 +132,7 @@ export const ptBRDictionary = {
     },
     account: {
       title: 'Minha Conta & Privacidade',
-      subtitle: 'Gerencie sua identidade, privacidade e segurança no LookRoom 2.0.',
+      subtitle: 'Gerencie sua identidade, privacidade e segurança no LookRoom.',
       suspendedTitle: 'Conta temporariamente suspensa',
       suspendedBody:
         'Seu perfil encontra-se suspenso pela moderação e não pode realizar edições públicas neste momento.',
@@ -160,7 +160,7 @@ export const ptBRDictionary = {
     },
   },
   footer: {
-    copyright: 'LookRoom 2.0 — Identidade original. Todos os direitos reservados.',
+    copyright: 'LookRoom — Identidade original. Todos os direitos reservados.',
     environmentNotice: 'Ambiente de Fundação em Desenvolvimento Isolado',
   },
 } as const;

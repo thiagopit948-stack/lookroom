@@ -98,11 +98,12 @@ export async function resolveAuthenticatedSessionContext(
     };
   }
 
-  const [{ data: safety }, { data: roleRows }] = await Promise.all([
+  const [{ data: safety }, { data: roleRows, error: rolesError }] = await Promise.all([
     supabase.from('user_safety_settings').select('*').eq('user_id', user.id).maybeSingle(),
     supabase.from('user_roles').select('role').eq('user_id', user.id),
   ]);
 
+  if (rolesError) throw new Error('Não foi possível verificar as permissões da conta.');
   const roles: UserSystemRole[] = ['user'];
   for (const row of roleRows ?? []) {
     if (row.role === 'moderator' || row.role === 'admin') {

@@ -9,9 +9,9 @@ import type { Database } from './database.types';
 /**
  * Cliente administrativo de privilégio restrito (Service Role / Secret Key).
  * NUNCA deve ser usado em leituras/mutações comuns de usuário (onde o RLS é obrigatório).
- * Reservado exclusivamente para webhooks autenticados e expurgo LGPD de conta.
+ * Reservado para operações privilegiadas com autorização explícita no servidor.
  */
-export function createSupabaseRestrictedAdminClient() {
+export function createSupabaseRestrictedAdminClient<DB = Database>() {
   const publicEnv = getValidatedPublicEnv();
   const serverEnv = getValidatedServerFeatureEnv();
 
@@ -23,7 +23,7 @@ export function createSupabaseRestrictedAdminClient() {
     );
   }
 
-  return createClient<Database>(publicEnv.NEXT_PUBLIC_SUPABASE_URL, serverEnv.SUPABASE_SECRET_KEY, {
+  return createClient<DB>(publicEnv.NEXT_PUBLIC_SUPABASE_URL, serverEnv.SUPABASE_SECRET_KEY, {
     auth: {
       autoRefreshToken: false,
       persistSession: false,

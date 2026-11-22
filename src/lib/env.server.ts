@@ -29,3 +29,16 @@ export function getValidatedServerFeatureEnv(): ServerFeatureEnv {
     FEATURE_REWARDED_ADS_ENABLED: process.env.FEATURE_REWARDED_ADS_ENABLED,
   });
 }
+
+const groqCaptionEnvSchema = z.object({
+  apiKey: z.string().trim().min(1),
+  model: z.string().trim().min(1).default('openai/gpt-oss-120b'),
+});
+
+export function getGroqCaptionConfig() {
+  const result = groqCaptionEnvSchema.safeParse({
+    apiKey: process.env.GROQ_API_KEY,
+    model: process.env.GROQ_MODEL?.trim() || undefined,
+  });
+  return result.success ? result.data : null;
+}

@@ -15,7 +15,7 @@ export default async function OnboardingPage() {
   }
 
   if (session.status === 'active' || session.status === 'suspended') {
-    redirect('/conta');
+    redirect(session.status === 'active' ? '/feed' : '/conta');
   }
 
   return (

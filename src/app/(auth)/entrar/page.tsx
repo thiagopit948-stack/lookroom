@@ -20,7 +20,6 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
         <h1 id="signin-heading" className="text-2xl font-bold tracking-tight text-foreground">
           {dict.auth.signIn.title}
         </h1>
-        <p className="text-sm text-muted">{dict.auth.signIn.subtitle}</p>
       </div>
 
       <SignInForm

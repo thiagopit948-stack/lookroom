@@ -1,0 +1,93 @@
+.room {
+  position: relative;
+  min-height: 100svh;
+  background: #c987a1 url('/auth/pink-dream-background.png') center center / cover no-repeat;
+}
+.theme { position: absolute; right: 12px; top: 10px; z-index: 3; }
+.stage {
+  width: min(100%, 1640px); min-height: 100svh; margin: auto;
+  padding: 38px 10% 38px 3%;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center;
+}
+.mirror { position: relative; aspect-ratio: .88; }
+.gallery { position: absolute; inset: 0; }
+.print {
+  position: absolute; background: #fff4ee;
+  border: clamp(6px, .9vw, 15px) solid #fff4ee;
+  border-bottom-width: clamp(15px, 2.2vw, 36px);
+  box-shadow: 0 3px 5px #54203735, 4px 12px 24px #53203960;
+}
+.print img { object-fit: cover; object-position: 50% 32%; }
+.print:nth-child(2) { width: 60%; height: 57%; top: 2%; left: 3%; transform: rotate(-12deg); }
+.print:first-child { width: 46%; height: 49%; top: 24%; right: 2%; transform: rotate(12deg); z-index: 1; }
+.print:last-child { width: 54%; height: 49%; bottom: 0; left: 17%; transform: rotate(-12deg); z-index: 2; }
+.print:last-child::after {
+  content: ""; position: absolute; right: -12%; bottom: -9%; width: 42%; aspect-ratio: 1.6;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 80'%3E%3Cpath d='M62 37C4-26-16 57 58 40C8 46 29-3 62 37ZM65 36C92-19 145-1 123 23Q109 39 65 39C145 10 105-9 68 37Z' fill='%23f59abe' stroke='%23b65b86' stroke-width='2'/%3E%3Cpath d='M58 38Q53 55 23 69L34 77Q56 65 65 41Q81 63 109 74L118 65Q87 55 69 36Z' fill='%23e37da8'/%3E%3Cellipse cx='64' cy='38' rx='8' ry='6' fill='%23bf5686'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.card {
+  position: relative; min-width: 0;
+  padding: clamp(25px, 3.4vw, 60px);
+  border-radius: clamp(26px, 4vw, 64px); border: 1px solid #fff6f8ae;
+  background: linear-gradient(130deg,color-mix(in srgb,var(--bg-surface) 78%,#ed95b3),color-mix(in srgb,var(--bg-surface) 68%,#eba0ba));
+  box-shadow: inset 0 0 22px #ffe8ef45, 0 15px 35px #71324b55;
+}
+.card .brand {
+  display: table; position: relative; margin: 0 auto clamp(25px, 3vw, 46px);
+  color: var(--text-primary); text-decoration: none;
+  font: italic bold clamp(50px, 6.5vw, 106px)/.98 Georgia, serif; letter-spacing: -.065em;
+}
+.brand svg { position: absolute; right: 0; bottom: -.21em; width: 58%; color: #dc247c; }
+.card h1 { font: 600 clamp(23px, 2.4vw, 38px)/1.12 Georgia, serif; letter-spacing: -.035em; }
+.card input:not([type='checkbox']) {
+  min-height: 44px; border-radius: 30px;
+  background-color: color-mix(in srgb,var(--bg-surface) 53%,transparent);
+}
+.card input:not([aria-invalid='true']):not([type='checkbox']) { border-color: color-mix(in srgb,var(--text-muted) 45%,transparent); }
+.card button[type='submit'] {
+  border-radius: 32px; color: white; background: linear-gradient(#cd166e,#ac0854);
+  box-shadow: inset 0 1px 1px #ffb2d1; font-size: 1rem;
+}
+.card button[type='submit']:enabled:hover { background: #9a1253; }
+.card button:disabled:not([type='submit']) { border-radius: 24px; opacity: .8; }
+.card a:not(.brand) { color: var(--text-primary); text-decoration: underline; text-decoration-color: #be5484; text-underline-offset: 3px; }
+@media (max-width: 760px) {
+  .room { background-position: 33% center; }
+  .stage { max-width: 540px; grid-template-columns: minmax(0,1fr); padding: 8px 12px 26px; align-content: start; }
+  .mirror { width: 160px; height: 110px; margin: auto; }
+  .print { border-width: 3px; border-bottom-width: 6px; }
+  .print:nth-child(2) { width: 45%; height: 70%; left: 2%; top: 8%; }
+  .print:first-child { width: 38%; height: 66%; top: 20%; right: 4%; }
+  .print:last-child { width: 38%; height: 60%; left: 30%; bottom: 0; }
+  .card { padding: 25px clamp(18px, 5vw, 32px); }
+}
+
+.mirror, .brand svg { pointer-events: none; }
+.hearts {
+  position: absolute; z-index: 3; left: 0; top: 44%;
+  width: clamp(22px, 2.7vw, 40px); transform: rotate(-16deg);
+  filter: drop-shadow(0 2px 2px #7d385455);
+}
+.gallery::before, .gallery::after, .card::before {
+  content: ""; position: absolute; pointer-events: none; z-index: 3;
+  width: 15px; aspect-ratio: 1; background: #fff3d7;
+  clip-path: polygon(50% 0,60% 39%,100% 50%,60% 58%,50% 100%,41% 59%,0 50%,41% 40%);
+}
+.gallery::before { top: 14%; right: 18%; }
+.gallery::after { top: 17%; right: 16%; width: 8px; background: #fff3fa; }
+.card::before { top: 13%; left: -5px; width: 11px; background: #fff9ef; }
+.print { border-top-color: #fffaf6; border-left-color: #fff8f4; }
+.card :is(input, button, a):focus-visible {
+  outline: 2px solid var(--focus-ring); outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--bg-surface);
+}
+.card input[aria-invalid='true']:focus-visible { outline-color: var(--color-red-500); }
+@media (prefers-reduced-motion: no-preference) {
+  .gallery::before { animation: gleam 5s ease-in-out 2; }
+  .card input, .card button:enabled { transition: box-shadow 160ms ease, border-color 160ms ease; }
+}
+@keyframes gleam { 0%, 100% { opacity: .68; } 50% { opacity: 1; } }
+@media (max-width: 760px) {
+  .hearts { width: 15px; left: 0; top: 62%; }
+  .gallery::before, .gallery::after, .card::before { display: none; }
+}

@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get('code');
   const tokenHash = searchParams.get('token_hash');
   const rawType = searchParams.get('type');
-  const safeNext = sanitizeInternalRedirectPath(searchParams.get('next'), '/conta');
+  const safeNext = sanitizeInternalRedirectPath(searchParams.get('next'), '/feed');
 
   const errorRedirect = request.nextUrl.clone();
   errorRedirect.pathname = '/entrar';
@@ -108,7 +108,7 @@ export async function GET(request: NextRequest) {
         });
 
         const destination = request.nextUrl.clone();
-        destination.pathname = '/conta';
+        destination.pathname = '/feed';
         destination.search = '';
         return NextResponse.redirect(destination);
       }

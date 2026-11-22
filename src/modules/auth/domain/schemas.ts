@@ -88,7 +88,7 @@ export const signUpInputSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['declaredAgeYears'],
-        message: `É necessário ter pelo menos ${MIN_SOCIAL_ELIGIBILITY_AGE} anos para criar uma conta no LookRoom 2.0.`,
+        message: `É necessário ter pelo menos ${MIN_SOCIAL_ELIGIBILITY_AGE} anos para criar uma conta no LookRoom.`,
       });
     }
   });
@@ -109,7 +109,7 @@ export const onboardingInputSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['declaredAgeYears'],
-        message: `É necessário ter pelo menos ${MIN_SOCIAL_ELIGIBILITY_AGE} anos para utilizar o LookRoom 2.0.`,
+        message: `É necessário ter pelo menos ${MIN_SOCIAL_ELIGIBILITY_AGE} anos para utilizar o LookRoom.`,
       });
     }
   });
