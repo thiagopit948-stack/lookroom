@@ -17,7 +17,7 @@ O autor confirmou em 29/11/2026 que a URL da branch abre em navegador sem autent
 | --- | --- |
 | Cadastro e confirmação de e-mail | Concluídos segundo o teste manual informado pelo autor. |
 | Criar, ler, editar e excluir um look | Fluxo completo relatado pelo autor e documentado nas seis capturas. [E2](evidencias/README.md#e2--crud-e-persistência) |
-| Persistência após F5 | O autor relatou que o look continuou visível. A captura do feed registra o look publicado. [Cartão no feed](evidencias/E2-02-publicacao-feed.png) |
+| Persistência após F5 e reabertura do navegador | No teste manual de 29/11/2026, a publicação de Evangeline Fox continuou visível em `/feed` com a mesma imagem, legenda, hashtags e duas curtidas. A conta permaneceu autenticada. [Sequência de capturas E2-07 a E2-09](evidencias/README.md#e2--teste-manual-de-persistência) |
 | GroqCloud | Geração de legenda e hashtags, aplicação no editor e publicação do resultado no feed. [E5](evidencias/README.md#e5--ia-real) |
 | Interface em celular | Feed com navegação, busca, abas e cartão de publicação. [E6](evidencias/README.md#e6--preview-público-e-mobile) |
 
@@ -30,5 +30,4 @@ O índice reúne as capturas E1, E2, E5 e E6 e os resultados do laboratório em 
 ## Pendências de submissão
 
 1. Confirmar o acesso do docente à branch privada e registrar a autoria e as contribuições individuais confirmadas.
-2. O teste manual registrou F5. A reabertura independente da aplicação permanece sem registro.
-3. Revisar o diff acadêmico antes de commit e push, mediante autorização. Enviar a branch de avaliação, a URL do Preview e o índice das evidências.
+2. Revisar o diff acadêmico antes de commit e push, mediante autorização. Enviar a branch de avaliação, a URL do Preview e o índice das evidências.

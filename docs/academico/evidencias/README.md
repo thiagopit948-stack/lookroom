@@ -5,7 +5,7 @@ As imagens do Preview foram capturadas pelo autor em **29/11/2026**. E3 e E4 sã
 | Evidência | Estado | Comprovação |
 | --- | --- | --- |
 | E1 · Projeto e histórico | Capturas adicionadas | Branch de avaliação, histórico e commit acadêmico documentados. Acesso docente e contribuições individuais pendentes. [Capturas](#e1--projeto-e-histórico) |
-| E2 · CRUD e persistência | CRUD demonstrado | Criação, leitura, edição e exclusão capturadas. F5 confirmado pelo autor. [Capturas](#e2--crud-e-persistência) |
+| E2 · CRUD e persistência | Demonstrados | CRUD capturado e teste manual após F5 e reabertura do navegador. [CRUD](#e2--crud-e-persistência) · [Teste de persistência](#e2--teste-manual-de-persistência) |
 | E3 · Integridade e SQL | Gerada no PGlite | O JOIN relacionou três tabelas e mostrou cinco looks com autoria e capa. A agregação encontrou seis looks de dois autores em `pinkdream` e três looks de um autor em `lacos`. [DER](../diagrama-banco.md) · [JOIN](E3-01-looks-com-autoria.txt) · [Agregação](E3-02-looks-por-hashtag.txt) |
 | E4 · Índice e plano | Gerada no PGlite | A ordenação explícita desapareceu quando `posts_feed_cursor_idx` passou a fornecer a ordem, com as mesmas 12 linhas. [Antes](E4-explain-antes.txt) · [Depois](E4-explain-depois.txt) · [DDL e ambiente](E4-metadados.txt) |
 | E5 · IA real | Demonstrada no Preview | Entrada, resposta do GroqCloud, aplicação e resultado publicado. [Capturas](#e5--ia-real) |
@@ -32,7 +32,19 @@ O acesso do docente ao repositório privado e a comprovação das contribuiçõe
 | [E2-05 · Confirmação de exclusão](E2-05-confirmacao-exclusao.png) | Diálogo de confirmação para o look de teste. |
 | [E2-06 · Galeria após exclusão](E2-06-galeria-apos-exclusao.png) | Galeria do perfil com zero publicações após a exclusão, conforme o teste manual relatado. |
 
-O autor relatou cadastro e confirmação de e-mail concluídos e permanência do look no feed após F5. As capturas mostram o fluxo de publicação. F5 e confirmação de e-mail constam do relato de uso. O resultado do CRUD por SQL permanece disponível como evidência do laboratório isolado. [CRUD SQL](E2-CRUD-laboratorio.txt)
+O autor relatou a conclusão do cadastro e da confirmação de e-mail. O CRUD por SQL permanece disponível como evidência do laboratório isolado. [CRUD SQL](E2-CRUD-laboratorio.txt)
+
+### E2 · Teste manual de persistência
+
+O teste de 29/11/2026 verificou a leitura de uma publicação existente no Preview. O autor confirmou que a publicação continuou visível após F5 e após fechar e reabrir o navegador.
+
+| Horário informado | Captura | Observação |
+| --- | --- | --- |
+| 18:12:10 | [E2-07 · Feed antes do fechamento](E2-07-persistencia-antes.png) | A publicação de Evangeline Fox estava visível em `/feed`. |
+| 18:12:25 | [E2-08 · Área de trabalho](E2-08-navegador-fechado.png) | Área de trabalho sem janela visível do navegador, registrada após o fechamento relatado. |
+| 18:13:00 | [E2-09 · Feed após a reabertura](E2-09-persistencia-apos-reabertura.png) | A mesma publicação estava disponível em `/feed`, com imagem, legenda, hashtags e duas curtidas. A conta continuava autenticada. |
+
+Os horários exatos vêm do relato do teste. O relógio visível em E2-09 exibe 18:12. A captura da área de trabalho registra o estado visível da interface. O encerramento de processos em segundo plano ficou fora do teste.
 
 ## E3 e E4 · Integridade, SQL e índice
 

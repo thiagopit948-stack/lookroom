@@ -17,7 +17,9 @@ O LookRoom ajuda jogadores de moda a organizar e compartilhar looks que de outra
 | Atualizar | Menu da publicação → `PATCH /api/looks/[postId]` → verificação de titularidade → `update_owned_look_post` |
 | Excluir | Menu e confirmação → `DELETE /api/looks/[postId]` → verificação de titularidade → `delete_owned_look_post` e limpeza da mídia |
 
-As chamadas RPC recebem argumentos tipados. Os handlers verificam origem e sessão nas mutações e as políticas RLS condicionam leituras de acordo com visibilidade e estado da conta. A edição e a exclusão verificam titularidade e moderação antes de chamar a RPC protegida. O autor confirmou cadastro, confirmação de e-mail e permanência do look no feed após F5. E2 documenta o CRUD pela interface, incluindo a confirmação de edição e a galeria vazia após a exclusão do look de teste. [Diagrama e integridade](diagrama-banco.md) · [Capturas do CRUD](evidencias/README.md#e2--crud-e-persistência)
+As chamadas RPC recebem argumentos tipados. Os handlers verificam origem e sessão nas mutações e as políticas RLS condicionam leituras de acordo com visibilidade e estado da conta. A edição e a exclusão verificam titularidade e moderação antes de chamar a RPC protegida. O autor confirmou o cadastro e a confirmação de e-mail. E2 documenta o CRUD pela interface, incluindo a confirmação de edição e a galeria vazia após a exclusão do look de teste. [Diagrama e integridade](diagrama-banco.md) · [Capturas do CRUD](evidencias/README.md#e2--crud-e-persistência)
+
+No teste manual de persistência em 29/11/2026, a publicação de Evangeline Fox continuou em `/feed` após F5 e após reabrir o navegador. A imagem, a legenda, as hashtags e as duas curtidas permaneceram visíveis, e a conta continuou autenticada. As capturas registram o feed antes e depois e a área de trabalho entre as duas etapas. [Teste de persistência](evidencias/README.md#e2--teste-manual-de-persistência)
 
 ### Wireframe retrospectivo
 
