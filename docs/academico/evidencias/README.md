@@ -1,39 +1,32 @@
 # Evidências do Projeto Integrador
 
-Data da verificação local **29/11/2026**. O relatório apresenta o contexto, a interpretação técnica e as limitações. [Relatório](../relatorio.md)
+As imagens do Preview foram capturadas pelo autor em **29/11/2026**. E3 e E4 são resultados do laboratório PostgreSQL/PGlite. [Relatório técnico](../relatorio.md) · [Preview público](https://lookroom-git-preview-pink-dream-tjmlb.vercel.app)
 
-| Evidência | Estado | Arquivo ou captura necessária |
+| Evidência | Estado | Comprovação |
 | --- | --- | --- |
-| E1 · Projeto e histórico | Parcial | GitHub privado e histórico conferidos. Capturar a branch com a documentação publicada e os commits, e confirmar acesso docente. [Histórico local e remoto](E1-historico-local.txt) |
-| E2 · Persistência | CRUD SQL no laboratório | Capturar publicação do look fictício, o mesmo look após F5 e o resultado da consulta no banco autorizado. [CRUD local](E2-CRUD-laboratorio.txt) |
+| E1 · Projeto e histórico | Parcial | Histórico preservado. Capturas da branch e acesso docente pendentes. [Histórico](E1-historico-local.txt) |
+| E2 · CRUD e persistência | CRUD demonstrado | Criação, leitura, edição e exclusão capturadas. F5 confirmado pelo autor. [Capturas](#e2--crud-e-persistência) |
 | E3 · Integridade e SQL | Gerada no PGlite | O JOIN relacionou três tabelas e mostrou cinco looks com autoria e capa. A agregação encontrou seis looks de dois autores em `pinkdream` e três looks de um autor em `lacos`. [DER](../diagrama-banco.md) · [JOIN](E3-01-looks-com-autoria.txt) · [Agregação](E3-02-looks-por-hashtag.txt) |
 | E4 · Índice e plano | Gerada no PGlite | A ordenação explícita desapareceu quando `posts_feed_cursor_idx` passou a fornecer a ordem, com as mesmas 12 linhas. [Antes](E4-explain-antes.txt) · [Depois](E4-explain-depois.txt) · [DDL e ambiente](E4-metadados.txt) |
-| E5 · IA real | Captura pendente | Mostrar a entrada fictícia, a saída real do GroqCloud e a opção de aplicar ou ajustar no editor. |
-| E6 · Produção e qualidade | Parcial | Produção retorna 404 e preview exige login. Testes locais registrados. [Verificações locais](E6-testes-locais.md) · [Vercel](../entrega.md#vercel) |
+| E5 · IA real | Demonstrada no Preview | Entrada, resposta do GroqCloud, aplicação e resultado publicado. [Capturas](#e5--ia-real) |
+| E6 · Preview público e mobile | Demonstrada no Preview | Responsividade em celular capturada. Acesso sem login do Vercel informado pelo autor. [Capturas](#e6--preview-público-e-mobile) |
 
 ## E1 · Projeto e histórico
 
-1. Abra a [branch de avaliação](https://github.com/thiagopit948-stack/lookroom/tree/preview/pink-dream) quando contiver o pacote acadêmico.
-2. Capture e salve `E1-01-repositorio.png` com o nome da branch, README e pastas `src/`, `supabase/migrations/` e `docs/academico/`. Salve `E1-02-commits.png` com o histórico, datas e autores registrados.
-3. Confirme o acesso com uma conta docente autorizada. Na legenda, indique o commit da entrega e atribua apenas as contribuições confirmadas.
+O histórico local e remoto foi preservado. Para completar E1, capture a branch de avaliação e os commits, com datas e autores, e confirme o acesso do docente ao repositório privado. [Branch de avaliação](https://github.com/thiagopit948-stack/lookroom/tree/preview/pink-dream) · [Registro histórico](E1-historico-local.txt)
 
-## E2 · Persistência
+## E2 · CRUD e persistência
 
-1. Em um ambiente de demonstração autorizado para gravação, publique um look fictício identificado como “Look acadêmico E2” com uma imagem autorizada. Salve `E2-01-publicacao.png` e copie apenas o `postId` da resposta da requisição `POST /api/looks/publish`.
-2. Recarregue o feed, reabra a aplicação e confirme que o mesmo look continua visível. Salve `E2-02-feed-apos-f5.png`.
-3. Execute a consulta de leitura com o UUID obtido e salve `E2-03-consulta.png` com a linha do mesmo registro. Para comprovar a atualização, edite a publicação fictícia e capture a nova legenda.
+| Arquivo | Resultado registrado |
+| --- | --- |
+| [E2-01 · Criação no editor](E2-01-criacao-editor.png) | Imagem, legenda, descrição e hashtags preenchidas antes da publicação. |
+| [E2-02 · Publicação no feed](E2-02-publicacao-feed.png) | Look de teste publicado, com imagem, texto e hashtags visíveis. |
+| [E2-03 · Formulário de edição](E2-03-edicao-formulario.png) | Descrição modificada no formulário antes de salvar. |
+| [E2-04 · Edição salva](E2-04-edicao-salva.png) | Mensagem de sucesso e descrição atualizada no cartão. |
+| [E2-05 · Confirmação de exclusão](E2-05-confirmacao-exclusao.png) | Diálogo de confirmação para o look de teste. |
+| [E2-06 · Galeria após exclusão](E2-06-galeria-apos-exclusao.png) | Galeria do perfil com zero publicações após a exclusão, conforme o teste manual relatado. |
 
-```sql
--- Troque o valor de exemplo pelo UUID do look de demonstração.
-SELECT p.id, a.username, p.caption, p.created_at, count(i.id) AS imagens
-FROM public.posts AS p
-JOIN public.profiles AS a ON a.id = p.author_id
-LEFT JOIN public.post_images AS i ON i.post_id = p.id
-WHERE p.id = '00000000-0000-4000-8000-000000000000'::uuid
-GROUP BY p.id, a.username;
-```
-
-Legende a relação entre a requisição `POST /api/looks/publish`, o cartão depois de F5 e a linha em `posts`. Se for mostrar edição e exclusão, use apenas o próprio look fictício e faça a captura da persistência primeiro. A prova local confirma as RPCs e leituras SQL do laboratório. A captura do fluxo com interface está pendente.
+O autor relatou cadastro e confirmação de e-mail concluídos e permanência do look no feed após F5. As capturas mostram o fluxo de publicação. F5 e confirmação de e-mail constam do relato de uso. O resultado do CRUD por SQL permanece disponível como evidência do laboratório isolado. [CRUD SQL](E2-CRUD-laboratorio.txt)
 
 ## E3 e E4 · Integridade, SQL e índice
 
@@ -43,14 +36,19 @@ Imagens renderizadas diretamente a partir das saídas registradas. [JOIN](E3-01-
 
 ## E5 · IA real
 
-1. No editor autenticado, use a descrição fictícia “Look para baile no jogo, com laços lilás e luvas de cetim” e clique em **Gerar com IA**.
-2. Salve `E5-01-sugestao-real.png` com a descrição e a resposta retornada no editor. Se o provedor falhar, registre a falha como pendência de E5.
-3. Identifique a data, o ambiente, a rota `POST /api/looks/caption-suggestion` e o GroqCloud na legenda. Explique que a saída pode ser revisada antes de publicar. Mantenha credenciais, cookies e cabeçalhos de autorização fora da captura.
+| Arquivo | Resultado registrado |
+| --- | --- |
+| [E5-01 · Sugestão de IA](E5-01-sugestao-ia.png) | Descrição “gotica com o gato” e resposta real com legenda e cinco hashtags, prontas para revisão. |
+| [E5-02 · Sugestão aplicada](E5-02-sugestao-aplicada.png) | Legenda e hashtags preenchidas no editor após aplicar a sugestão. |
+| [E5-03 · Publicação com IA](E5-03-publicacao-com-ia.png) | Sugestão aplicada visível no cartão publicado no feed. |
 
-## E6 · Produção e qualidade
+A interface orienta a revisar a resposta do GroqCloud antes de publicar. E5-02 e E5-03 reutilizam as mesmas capturas de E2-01 e E2-02, pois mostram o mesmo look no fluxo de IA e no CRUD.
 
-1. Quando houver URL de produção funcional, abra em janela anônima. Salve `E6-01-producao-desktop.png` com a barra de endereços e a interface visível.
-2. Repita na largura de 360 a 390 px e salve `E6-02-producao-mobile.png`. Verifique navegação por teclado e foco visível nas ações principais.
-3. Capture um estado de validação, erro ou carregamento no mesmo endereço em `E6-03-estado-da-interface.png`. Registre URL, data, largura, ação e resultado observado.
+## E6 · Preview público e mobile
 
-Guarde as capturas em `docs/academico/evidencias/` e adicione à tabela o link de cada arquivo, acompanhado de legenda. Revise o enquadramento antes de publicar para que as evidências usem somente registros fictícios e dados de avaliação previstos.
+| Arquivo | Resultado registrado |
+| --- | --- |
+| [E6-01 · Feed mobile](E6-01-feed-mobile-principal.jpg) | Navegação, busca, abas e cartão de look no navegador móvel. |
+| [E6-02 · Publicação no celular](E6-02-post-mobile-completo.jpg) | Mídia, navegação do carrossel, legenda, hashtags e indicador de curtidas. |
+
+O autor confirmou que o endereço abriu sem autenticação do Vercel. As imagens mostram o feed em celular com sessão do LookRoom. O ambiente documentado é um Preview da branch de avaliação. [Preview público](https://lookroom-git-preview-pink-dream-tjmlb.vercel.app) · [Testes locais](E6-testes-locais.md) · [Distinção de ambientes](../entrega.md#vercel)

@@ -10,14 +10,14 @@ O LookRoom ajuda jogadores de moda a organizar e compartilhar looks que de outra
 
 ## Fluxo principal e persistência
 
-| Operação | Fluxo a demonstrar |
+| Operação | Fluxo demonstrado no Preview |
 | --- | --- |
 | Criar | Editor React → `POST /api/looks/publish` → validação do usuário e dos dados → recodificação das imagens → Storage privado → `create_validated_look_post` |
 | Ler | Recarregar o feed ou perfil → leitura no servidor com a sessão do usuário → Supabase → cartão do look e imagens autorizadas |
 | Atualizar | Menu da publicação → `PATCH /api/looks/[postId]` → verificação de titularidade → `update_owned_look_post` |
 | Excluir | Menu e confirmação → `DELETE /api/looks/[postId]` → verificação de titularidade → `delete_owned_look_post` e limpeza da mídia |
 
-As chamadas RPC recebem argumentos tipados. Os handlers verificam origem e sessão nas mutações e as políticas RLS condicionam leituras de acordo com visibilidade e estado da conta. A edição e a exclusão verificam titularidade e moderação antes de chamar a RPC protegida. [Diagrama e integridade](diagrama-banco.md)
+As chamadas RPC recebem argumentos tipados. Os handlers verificam origem e sessão nas mutações e as políticas RLS condicionam leituras de acordo com visibilidade e estado da conta. A edição e a exclusão verificam titularidade e moderação antes de chamar a RPC protegida. O autor confirmou cadastro, confirmação de e-mail e permanência do look no feed após F5. E2 documenta o CRUD pela interface, incluindo a confirmação de edição e a galeria vazia após a exclusão do look de teste. [Diagrama e integridade](diagrama-banco.md) · [Capturas do CRUD](evidencias/README.md#e2--crud-e-persistência)
 
 ### Wireframe retrospectivo
 
@@ -30,7 +30,7 @@ As chamadas RPC recebem argumentos tipados. Os handlers verificam origem e sess�
 
 ## IA integrada
 
-Uma descrição como “Look fictício para baile no jogo, com laços lilás e luvas de cetim” serve como entrada de verificação. A interface envia o contexto a `POST /api/looks/caption-suggestion`. O servidor valida a entrada, aplica um limite por conta e por processo e chama o modelo no GroqCloud. A sugestão retorna ao editor para revisão e entra no look quando o usuário aplica a sugestão e publica. O código e os testes com provedor simulado foram verificados. A confirmação da inferência publicada permanece em E5.
+No teste publicado, a descrição digitada foi “gotica com o gato”. A interface envia esse contexto a `POST /api/looks/caption-suggestion`. O servidor valida a entrada, aplica um limite por conta e por processo e chama o modelo no GroqCloud. A resposta do teste incluiu uma legenda iniciada por “Mistério em preto” e cinco hashtags, entre elas `#gothicstyle` e `#catvibes`. O autor aplicou a sugestão no editor e publicou o look. A sugestão é revisável antes da publicação. [Entrada e resposta](evidencias/E5-01-sugestao-ia.png) · [Sugestão aplicada](evidencias/E5-02-sugestao-aplicada.png) · [Publicação](evidencias/E5-03-publicacao-com-ia.png)
 
 ## SQL e índice
 
@@ -44,6 +44,6 @@ Antes, o PostgreSQL usou `posts_author_cursor_idx` para localizar candidatos, le
 
 ## Situação da submissão
 
-O aluno informou que não fará apresentação oral. O critério correspondente continua pendente até haver confirmação docente de dispensa ou de formato substitutivo. Os demais critérios do edital continuam aplicáveis. [Matriz do edital](matriz-requisitos.md) · [Evidências E1–E6](evidencias/README.md)
+O autor verificou em 29/11/2026 o acesso ao Preview público em navegador sem autenticação do Vercel. As imagens E6 mostram o feed no celular, com navegação, busca, abas e cartão de publicação. O Preview é o ambiente em que os testes manuais foram relatados. O item do edital que cita testes no endereço de Production permanece parcial. [Preview público](https://lookroom-git-preview-pink-dream-tjmlb.vercel.app) · [Evidências de mobile](evidencias/README.md#e6--preview-público-e-mobile)
 
-O repositório de avaliação está privado. Na verificação em 29/11/2026, o domínio de produção exibiu `404 DEPLOYMENT_NOT_FOUND` e o preview redirecionou para login do Vercel. O pacote inclui os resultados locais E3 e E4 e o roteiro de captura das demais evidências. [Conferência de publicação](entrega.md)
+O repositório de avaliação é privado. O acesso do docente e a identificação das contribuições da equipe ainda precisam de confirmação. [Conferência da entrega](entrega.md) · [Matriz do edital](matriz-requisitos.md)

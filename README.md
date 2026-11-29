@@ -11,14 +11,14 @@ Rede social para jogadores que criam looks e querem compartilhar suas produçõe
 | Versão da aplicação | `0.1.0` |
 | Autor identificado no README do GitHub | Thiago José Gomes. Composição da equipe e eventual autorização de entrega individual a confirmar com o docente |
 | Repositório de avaliação | Privado. Confirmar o acesso dos docentes à [branch preview/pink-dream](https://github.com/thiagopit948-stack/lookroom/tree/preview/pink-dream) |
-| Vercel | [Domínio de produção configurado](https://lookroom-tjmlb.vercel.app) retorna `404 DEPLOYMENT_NOT_FOUND`. O [preview da branch](https://lookroom-git-preview-pink-dream-tjmlb.vercel.app) exige login no Vercel |
+| Vercel | [Preview público da branch](https://lookroom-git-preview-pink-dream-tjmlb.vercel.app). Acesso sem autenticação do Vercel verificado pelo autor em 29/11/2026. [Registro da entrega](docs/academico/entrega.md#vercel) |
 
-O LookRoom se inspira em Dress to Impress. O commit `ad2bf43` é a base de código usada nas verificações acadêmicas. O estado dos domínios foi registrado em 29/11/2026. [Verificação do Vercel](docs/academico/entrega.md#vercel)
+O LookRoom se inspira em Dress to Impress. As primeiras verificações acadêmicas usaram o commit `ad2bf43`. A documentação final foi preparada na branch `preview/pink-dream`, sobre a revisão publicada `78c5628`.
 
 ## Executar localmente
 
 1. Abra a cópia entregue da branch `preview/pink-dream`. Use Node.js 24 e npm. Na raiz, execute `npm ci`.
-2. Para testar cadastro e publicação, use uma instância Supabase descartável com Auth, PostgreSQL e Storage. Em uma instância nova, aplique as oito [migrations](supabase/migrations/) em ordem de nome e pare no primeiro erro. Elas dependem de esquemas e papéis provisionados pelo Supabase. Confirme o banco de destino antes de aplicar. Configure a URL local no Auth. Para login social, habilite os provedores e autorize `http://localhost:3000/api/auth/callback`.
+2. Para testar cadastro e publicação, use uma instância Supabase descartável com Auth, PostgreSQL e Storage. Em uma instância nova, aplique as nove [migrations](supabase/migrations/) em ordem de nome e pare no primeiro erro. Elas dependem de esquemas e papéis provisionados pelo Supabase. Confirme o destino antes de aplicar. Configure a URL local no Auth. Para login social, habilite os provedores e autorize `http://localhost:3000/api/auth/callback`.
 3. Se ainda não houver `.env.local`, copie [.env.example](.env.example) com `Copy-Item .env.example .env.local`. Preencha o arquivo local com as credenciais do ambiente de teste e remova a linha `NODE_ENV` copiada para deixar que os comandos do Next.js selecionem o modo de execução.
 4. Execute `npm run dev` e abra [localhost:3000](http://localhost:3000). Use cadastro fictício e uma imagem autorizada. Se a confirmação de e-mail estiver ativa, use uma caixa de teste que a equipe controla. Após completar o perfil, acesse **Criar look** e publique.
 
@@ -26,7 +26,7 @@ O LookRoom se inspira em Dress to Impress. O commit `ad2bf43` é a base de códi
 | --- | --- |
 | `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_DEFAULT_LOCALE` | URL da instalação e idioma. Exemplo local `http://localhost:3000` e `pt-BR` |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | API do Supabase e chave publicável do ambiente escolhido |
-| `SUPABASE_SECRET_KEY` | Servidor. Operações protegidas de publicação e Storage |
+| `SUPABASE_SECRET_KEY` | Servidor. Operações protegidas de onboarding, publicação e Storage |
 | `GROQ_API_KEY` | Servidor. Necessária para gerar sugestões reais de legenda |
 | `GROQ_MODEL` | Servidor. Opcional, padrão `openai/gpt-oss-120b`. O modelo deve aceitar saída estruturada estrita |
 | `FEATURE_REAL_MONEY_PAYMENTS_ENABLED`, `FEATURE_REWARDED_ADS_ENABLED` | Flags de servidor. Use `false` para ambas |
@@ -52,7 +52,9 @@ O usuário descreve o look antes de clicar em **Gerar com IA**. A interface avis
 
 O laboratório em PostgreSQL/PGlite reaplicou as oito migrations e executou CRUD pelas RPCs, JOIN, agregação e `EXPLAIN (ANALYZE, BUFFERS, TIMING OFF)` em dados fictícios. Com `posts_feed_cursor_idx`, o plano passou de leitura por bitmap com ordenação para `Index Only Scan`, com as mesmas 12 linhas na mesma ordem. [Planos e evidências](docs/academico/evidencias/README.md#e3-e-e4--integridade-sql-e-índice)
 
-Na Fase 3.13, TypeScript, ESLint e 131 testes Vitest passaram. O build compilou e passou pela checagem de tipos, mas o pré-render parou com `EPERM` ao gravar em `.next`. O build completo da Fase 3.12 está registrado junto ao resultado mais recente. As capturas de persistência pela interface, inferência real do GroqCloud e funcionamento em produção seguem pendentes. [Registro dos testes](docs/academico/evidencias/E6-testes-locais.md)
+Em 29/11/2026, o autor testou cadastro com confirmação de e-mail e o CRUD completo no Preview publicado. Após recarregar o feed, o look continuou visível. O teste com GroqCloud gerou legenda e hashtags, aplicadas no editor e exibidas no feed. As capturas em celular mostram a navegação e o cartão de publicação. [Evidências do Preview](docs/academico/evidencias/README.md)
+
+Na Fase 3.22, o build completo, 176 testes Vitest, TypeScript e ESLint passaram na cópia isolada da atualização de autenticação. [Registro histórico dos testes](docs/academico/evidencias/E6-testes-locais.md) · [Resultado final](docs/academico/entrega.md#validação)
 
 ## Testes e documentação
 
@@ -71,5 +73,5 @@ O laboratório aplica as migrations em PostgreSQL embutido no PGlite, usa dados 
 - [Relatório técnico](docs/academico/relatorio.md)
 - [Diagrama relacional](docs/academico/diagrama-banco.md)
 - [Matriz do edital](docs/academico/matriz-requisitos.md)
-- [Evidências E1–E6 e instruções de captura](docs/academico/evidencias/README.md)
-- [Conferência de publicação e arquivos para o próximo commit](docs/academico/entrega.md)
+- [Evidências E1–E6](docs/academico/evidencias/README.md)
+- [Conferência da entrega](docs/academico/entrega.md)
