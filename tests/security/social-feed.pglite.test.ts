@@ -27,8 +27,7 @@ describe('visibilidade social com as migrations aplicadas em memória', () => {
     }
     for (const [id, name, age] of [[author, 'autor', 15], [viewer, 'leitor', 25]]) {
       await db.exec(`insert into auth.users(id,email,email_confirmed_at) values ('${id}', '${name}@example.test', now());
-        set role authenticated; set request.jwt.claims = '{"sub":"${id}","is_anonymous":false}';
-        select public.complete_account_onboarding('${name}', '${name}', ${age}, 'v1'); reset role;`);
+        set role service_role; select public.complete_account_onboarding_server('${id}', '${name}', '${name}', ${age}, 'v1'); reset role;`);
     }
     await db.exec(`begin;
       insert into public.posts(author_id,caption,is_hidden_by_moderation)
@@ -36,6 +35,65 @@ describe('visibilidade social com as migrations aplicadas em memória', () => {
       insert into public.post_images(post_id,storage_path,mime_type,width,height,byte_size,sort_order,is_server_validated)
       select id,author_id::text || '/' || id::text || '.webp','image/webp',128,128,100,0,true from public.posts;
       commit;`);
+  });
+  it('reserva o onboarding ao serviço e mantém a RPC antiga fechada para papéis da API', async () => {
+    const roles = await db.query(`
+      select role,
+             has_function_privilege(role, 'public.complete_account_onboarding(text,text,integer,text)', 'EXECUTE') as legacy,
+             has_function_privilege(role, 'public.complete_account_onboarding_server(uuid,text,text,integer,text)', 'EXECUTE') as server
+      from (values ('anon'), ('authenticated'), ('service_role')) as api(role)
+      order by role
+    `);
+    expect(roles.rows).toEqual([
+      { role: 'anon', legacy: false, server: false },
+      { role: 'authenticated', legacy: false, server: false },
+      { role: 'service_role', legacy: false, server: true },
+    ]);
+  });
+
+  it('preserva a proteção do menor e evita reclassificar perfil existente', async () => {
+    const safety = await db.query(`
+      select p.visibility, s.declared_age_tier, s.age_verification_status,
+        s.real_money_purchases_allowed, s.rewarded_ads_allowed
+      from public.profiles p join public.user_safety_settings s on s.user_id = p.id
+      where p.id = $1
+    `, [author]);
+    expect(safety.rows).toEqual([{
+      visibility: 'followers_only', declared_age_tier: 'minor_protected_13_17',
+      age_verification_status: 'unverified', real_money_purchases_allowed: false, rewarded_ads_allowed: false,
+    }]);
+    await db.exec('begin; set local role service_role');
+    try {
+      await expect(db.query(
+        "select public.complete_account_onboarding_server($1, 'autor', 'Autor', 18, 'v1')",
+        [author],
+      )).rejects.toMatchObject({ code: '23505' });
+    } finally {
+      await db.exec('rollback');
+    }
+  });
+
+  it.each([
+    { confirmed: false, anonymous: false, age: 18, error: '42501' },
+    { confirmed: true, anonymous: true, age: 18, error: '42501' },
+    { confirmed: true, anonymous: false, age: 12, error: '23514' },
+    { confirmed: true, anonymous: false, age: 121, error: '23514' },
+  ])('recusa identidade ou idade inelegível no banco: %j', async ({ confirmed, anonymous, age, error }) => {
+    const actor = 'ffffffff-1111-4111-8111-111111111111';
+    await db.exec('begin');
+    try {
+      await db.query(`
+        insert into auth.users (id,email,email_confirmed_at,is_anonymous)
+        values ($1,'ineligible@example.test',case when $2 then now() else null end,$3)
+      `, [actor, confirmed, anonymous]);
+      await db.exec('set local role service_role');
+      await expect(db.query(
+        "select public.complete_account_onboarding_server($1, 'inelegivel', 'Inelegível', $2, 'v1')",
+        [actor, age],
+      )).rejects.toMatchObject({ code: error });
+    } finally {
+      await db.exec('rollback');
+    }
   });
   it('classifica apenas engajamento acessível, fixa empates e invalida cursor alterado', async()=>{
     await db.exec('begin');
@@ -335,8 +393,7 @@ describe('visibilidade social com as migrations aplicadas em memória', () => {
       const post = (await db.query<{id:string}>('select id from posts where not is_hidden_by_moderation')).rows[0]!.id;
       const third='eeeeeeee-1111-4111-8111-111111111111';
       await db.exec(`insert into auth.users(id,email,email_confirmed_at) values ('${third}','third@example.test',now());
-        set local role authenticated; set local request.jwt.claims='{"sub":"${third}","is_anonymous":false}';
-        select complete_account_onboarding('terceiro','Terceiro',25,'v1');
+        set local role service_role; select public.complete_account_onboarding_server('${third}', 'terceiro','Terceiro',25,'v1');
         reset role;
         update profiles set visibility='followers_only' where id='${viewer}';
         insert into follows(follower_id,following_id,status) values ('${viewer}','${author}','accepted'),('${third}','${author}','accepted');
@@ -401,9 +458,7 @@ describe('visibilidade social com as migrations aplicadas em memória', () => {
     try {
       await db.exec(`insert into auth.users(id,email,email_confirmed_at)
         values ('${observer}','observador@example.test',now());
-        set local role authenticated;
-        set local request.jwt.claims='{"sub":"${observer}","is_anonymous":false}';
-        select public.complete_account_onboarding('observador','observador',24,'v1');
+        set local role service_role; select public.complete_account_onboarding_server('${observer}', 'observador','observador',24,'v1');
         reset role;
         update profiles set visibility='public' where id='${viewer}';
         insert into follows(follower_id,following_id,status) values ('${author}','${viewer}','accepted')`);

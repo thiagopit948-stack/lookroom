@@ -1,5 +1,7 @@
+import { redirect } from 'next/navigation';
 import { DEFAULT_LOCALE, getDictionary } from '@/i18n';
 import { sanitizeInternalRedirectPath } from '@/lib/security/redirect';
+import { getAuthenticatedSessionContext } from '@/modules/auth/server/session';
 import { SignInForm } from '@/modules/auth/ui/sign-in-form';
 
 export interface SignInPageProps {
@@ -11,6 +13,11 @@ export interface SignInPageProps {
 }
 
 export default async function SignInPage({ searchParams }: SignInPageProps) {
+  const session = await getAuthenticatedSessionContext();
+  if (session.status === 'active') redirect('/feed');
+  if (session.status === 'needs_onboarding') redirect('/onboarding');
+  if (session.status === 'suspended') redirect('/conta');
+
   const [dict, params] = await Promise.all([getDictionary(DEFAULT_LOCALE), searchParams]);
   const safeNext = params.next ? sanitizeInternalRedirectPath(params.next, '/conta') : undefined;
 

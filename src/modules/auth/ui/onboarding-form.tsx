@@ -9,6 +9,8 @@ import { Input } from '@/components/ui/input';
 import type { AppDictionary } from '@/i18n';
 import { completeOnboardingAction } from '@/modules/auth/actions/auth-actions';
 import { onboardingInputSchema } from '@/modules/auth/domain/schemas';
+import { calculateBirthDateAge, EMPTY_BIRTH_DATE } from '../domain/birth-date';
+import { BirthDateField } from './birth-date-field';
 import { evaluateAgeEligibility } from '@/modules/auth/domain/types';
 
 export interface OnboardingFormProps {
@@ -16,14 +18,13 @@ export interface OnboardingFormProps {
   readonly initialValues?: {
     readonly username?: string;
     readonly displayName?: string;
-    readonly declaredAgeYears?: number;
   };
 }
 
 interface OnboardingFieldErrors {
   username?: string;
   displayName?: string;
-  declaredAgeYears?: string;
+  birthDate?: string;
   acceptedTermsAndPrivacy?: string;
 }
 
@@ -32,29 +33,25 @@ export function OnboardingForm({ copy, initialValues }: OnboardingFormProps) {
   const [isPending, startTransition] = useTransition();
   const [username, setUsername] = useState(initialValues?.username ?? '');
   const [displayName, setDisplayName] = useState(initialValues?.displayName ?? '');
-  const [ageRaw, setAgeRaw] = useState(
-    initialValues?.declaredAgeYears ? String(initialValues.declaredAgeYears) : '',
-  );
+  const [birthDate, setBirthDate] = useState(EMPTY_BIRTH_DATE);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [errors, setErrors] = useState<OnboardingFieldErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
 
-  const parsedAge = ageRaw.trim() !== '' ? Number.parseInt(ageRaw, 10) : null;
-  const liveEligibility =
-    parsedAge !== null && !Number.isNaN(parsedAge) && parsedAge > 0
-      ? evaluateAgeEligibility(parsedAge)
-      : null;
+  const age = calculateBirthDateAge(birthDate);
+  const liveEligibility = age === null ? null : evaluateAgeEligibility(age);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setServerError(null);
 
-    const parsed = onboardingInputSchema.safeParse({
+    const input = {
       username,
       displayName,
-      declaredAgeYears: parsedAge ?? 0,
+      birthDate,
       acceptedTermsAndPrivacy: acceptedTerms,
-    });
+    };
+    const parsed = onboardingInputSchema.safeParse(input);
 
     if (!parsed.success) {
       const nextErrors: OnboardingFieldErrors = {};
@@ -63,8 +60,8 @@ export function OnboardingForm({ copy, initialValues }: OnboardingFormProps) {
         if (field === 'username' && !nextErrors.username) nextErrors.username = issue.message;
         if (field === 'displayName' && !nextErrors.displayName)
           nextErrors.displayName = issue.message;
-        if (field === 'declaredAgeYears' && !nextErrors.declaredAgeYears)
-          nextErrors.declaredAgeYears = issue.message;
+        if (field === 'birthDate' && !nextErrors.birthDate)
+          nextErrors.birthDate = issue.message;
         if (field === 'acceptedTermsAndPrivacy' && !nextErrors.acceptedTermsAndPrivacy)
           nextErrors.acceptedTermsAndPrivacy = issue.message;
       }
@@ -74,7 +71,7 @@ export function OnboardingForm({ copy, initialValues }: OnboardingFormProps) {
 
     setErrors({});
     startTransition(async () => {
-      const result = await completeOnboardingAction(parsed.data);
+      const result = await completeOnboardingAction(input);
       if (!result.ok) {
         if (result.fieldErrors) {
           setErrors(result.fieldErrors as OnboardingFieldErrors);
@@ -132,24 +129,13 @@ export function OnboardingForm({ copy, initialValues }: OnboardingFormProps) {
         />
       </FormField>
 
-      <FormField
-        id="onboarding-age"
-        label={copy.signUp.ageLabel}
-        hint={copy.signUp.ageHint}
-        error={errors.declaredAgeYears}
-      >
-        <Input
-          id="onboarding-age"
-          name="declaredAgeYears"
-          type="number"
-          min={1}
-          max={120}
-          inputMode="numeric"
-          value={ageRaw}
-          onChange={(e) => setAgeRaw(e.target.value)}
-          hasError={Boolean(errors.declaredAgeYears)}
-        />
-      </FormField>
+      <BirthDateField
+        id="onboarding-birth"
+        copy={copy.signUp}
+        value={birthDate}
+        onChange={setBirthDate}
+        error={errors.birthDate}
+      />
 
       {liveEligibility?.declaredTier === 'minor_protected_13_17' ? (
         <Alert variant="warning">{copy.signUp.minorProtectionNotice}</Alert>

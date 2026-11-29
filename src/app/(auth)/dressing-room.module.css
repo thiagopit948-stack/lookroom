@@ -39,11 +39,11 @@
 }
 .brand svg { position: absolute; right: 0; bottom: -.21em; width: 58%; color: #dc247c; }
 .card h1 { font: 600 clamp(23px, 2.4vw, 38px)/1.12 Georgia, serif; letter-spacing: -.035em; }
-.card input:not([type='checkbox']) {
+.card :is(input:not([type='checkbox']), select) {
   min-height: 44px; border-radius: 30px;
   background-color: color-mix(in srgb,var(--bg-surface) 53%,transparent);
 }
-.card input:not([aria-invalid='true']):not([type='checkbox']) { border-color: color-mix(in srgb,var(--text-muted) 45%,transparent); }
+.card :is(input:not([type='checkbox']), select):not([aria-invalid='true']) { border-color: color-mix(in srgb,var(--text-muted) 45%,transparent); }
 .card button[type='submit'] {
   border-radius: 32px; color: white; background: linear-gradient(#cd166e,#ac0854);
   box-shadow: inset 0 1px 1px #ffb2d1; font-size: 1rem;
@@ -77,11 +77,11 @@
 .gallery::after { top: 17%; right: 16%; width: 8px; background: #fff3fa; }
 .card::before { top: 13%; left: -5px; width: 11px; background: #fff9ef; }
 .print { border-top-color: #fffaf6; border-left-color: #fff8f4; }
-.card :is(input, button, a):focus-visible {
+.card :is(input, select, button, a):focus-visible {
   outline: 2px solid var(--focus-ring); outline-offset: 3px;
   box-shadow: 0 0 0 3px var(--bg-surface);
 }
-.card input[aria-invalid='true']:focus-visible { outline-color: var(--color-red-500); }
+.card :is(input, select)[aria-invalid='true']:focus-visible { outline-color: var(--color-red-500); }
 @media (prefers-reduced-motion: no-preference) {
   .gallery::before { animation: gleam 5s ease-in-out 2; }
   .card input, .card button:enabled { transition: box-shadow 160ms ease, border-color 160ms ease; }

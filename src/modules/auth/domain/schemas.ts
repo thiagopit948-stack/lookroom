@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { evaluateAgeEligibility, MIN_SOCIAL_ELIGIBILITY_AGE } from './types';
+import { calculateBirthDateAge, MAX_DECLARED_AGE_YEARS } from './birth-date';
+import { MIN_SOCIAL_ELIGIBILITY_AGE } from './types';
 
 export const CURRENT_TERMS_VERSION = 'v1.0-2026-11' as const;
 export const ACCOUNT_DELETION_CONFIRMATION_PHRASE = 'EXCLUIR MINHA CONTA' as const;
@@ -64,11 +65,29 @@ export const strongPasswordSchema = z
   .regex(/[A-Za-z]/, 'A senha deve conter pelo menos uma letra.')
   .regex(/[0-9]/, 'A senha deve conter pelo menos um número.');
 
-export const declaredAgeSchema = z
-  .number()
-  .int('Informe uma idade inteira válida.')
-  .min(1, 'Idade inválida.')
-  .max(120, 'Idade inválida.');
+const invalidBirthDate = 'Selecione uma data de nascimento válida.';
+
+const birthDateSchema = z
+  .strictObject({
+    day: z.string({ error: invalidBirthDate }),
+    month: z.string({ error: invalidBirthDate }),
+    year: z.string({ error: invalidBirthDate }),
+  }, { error: invalidBirthDate })
+  .transform((birthDate, ctx) => {
+    const age = calculateBirthDateAge(birthDate);
+    if (age === null || age > MAX_DECLARED_AGE_YEARS) {
+      ctx.addIssue({ code: 'custom', message: invalidBirthDate });
+      return z.NEVER;
+    }
+    if (age < MIN_SOCIAL_ELIGIBILITY_AGE) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `É necessário ter pelo menos ${MIN_SOCIAL_ELIGIBILITY_AGE} anos para criar uma conta no LookRoom.`,
+      });
+      return z.NEVER;
+    }
+    return age;
+  });
 
 export const signUpInputSchema = z
   .object({
@@ -76,43 +95,25 @@ export const signUpInputSchema = z
     displayName: displayNameSchema,
     email: emailSchema,
     password: strongPasswordSchema,
-    declaredAgeYears: declaredAgeSchema,
+    birthDate: birthDateSchema,
     acceptedTermsAndPrivacy: z.literal(true, {
       error: 'Você precisa aceitar os Termos de Uso e a Política de Privacidade.',
     }),
   })
   .strict()
-  .superRefine((data, ctx) => {
-    const decision = evaluateAgeEligibility(data.declaredAgeYears);
-    if (!decision.canCreateAccount) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['declaredAgeYears'],
-        message: `É necessário ter pelo menos ${MIN_SOCIAL_ELIGIBILITY_AGE} anos para criar uma conta no LookRoom.`,
-      });
-    }
-  });
+  .transform(({ birthDate, ...data }) => ({ ...data, declaredAgeYears: birthDate }));
 
 export const onboardingInputSchema = z
   .object({
     username: usernameSchema,
     displayName: displayNameSchema,
-    declaredAgeYears: declaredAgeSchema,
+    birthDate: birthDateSchema,
     acceptedTermsAndPrivacy: z.literal(true, {
       error: 'Você precisa aceitar os Termos de Uso e a Política de Privacidade.',
     }),
   })
   .strict()
-  .superRefine((data, ctx) => {
-    const decision = evaluateAgeEligibility(data.declaredAgeYears);
-    if (!decision.canCreateAccount) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['declaredAgeYears'],
-        message: `É necessário ter pelo menos ${MIN_SOCIAL_ELIGIBILITY_AGE} anos para utilizar o LookRoom.`,
-      });
-    }
-  });
+  .transform(({ birthDate, ...data }) => ({ ...data, declaredAgeYears: birthDate }));
 
 export const signInInputSchema = z
   .object({
@@ -148,8 +149,8 @@ export const deleteAccountInputSchema = z
   })
   .strict();
 
-export type SignUpInput = z.infer<typeof signUpInputSchema>;
-export type OnboardingInput = z.infer<typeof onboardingInputSchema>;
+export type SignUpInput = z.input<typeof signUpInputSchema>;
+export type OnboardingInput = z.input<typeof onboardingInputSchema>;
 export type SignInInput = z.infer<typeof signInInputSchema>;
 export type PasswordResetRequestInput = z.infer<typeof passwordResetRequestSchema>;
 export type PasswordUpdateInput = z.infer<typeof passwordUpdateSchema>;

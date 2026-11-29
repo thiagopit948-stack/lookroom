@@ -15,6 +15,8 @@ import {
   signInInputSchema,
   signUpInputSchema,
 } from '@/modules/auth/domain/schemas';
+import { clearedPendingSignup, signPendingSignup } from './pending-signup';
+import { completeAccountOnboardingForUser } from './complete-account-onboarding';
 
 export interface AuthOperationResult {
   readonly ok: boolean;
@@ -41,7 +43,7 @@ export function computeAnonymizedActorHash(userId: string): string {
 
 /**
  * Cadastro inicial via Supabase Auth (com confirmação de e-mail obrigatória)
- * e integração com o onboarding atômico `complete_account_onboarding`.
+ * e integração com o onboarding atômico.
  */
 export async function executeSignUp(params: {
   readonly supabase: SupabaseClient<Database>;
@@ -64,6 +66,7 @@ export async function executeSignUp(params: {
   }
 
   const { email, password, username, displayName, declaredAgeYears } = parsed.data;
+  const proof = signPendingSignup({ email, username, displayName, declaredAgeYears });
   const callbackUrl = new URL('/api/auth/callback', params.appBaseUrl);
   callbackUrl.searchParams.set('next', '/onboarding');
 
@@ -73,12 +76,13 @@ export async function executeSignUp(params: {
     options: {
       emailRedirectTo: callbackUrl.toString(),
       data: {
-        // Metadados temporários apenas para pré-preenchimento pós-confirmação;
-        // NUNCA usados como fonte de autorização direta.
         pending_username: username,
         pending_display_name: displayName,
-        pending_declared_age_years: declaredAgeYears,
-        pending_terms_version: CURRENT_TERMS_VERSION,
+        ...(proof ? {
+          pending_declared_age_years: declaredAgeYears,
+          pending_terms_version: CURRENT_TERMS_VERSION,
+          pending_signup_proof: proof,
+        } : {}),
       },
     },
   });
@@ -92,20 +96,21 @@ export async function executeSignUp(params: {
 
   // Caso o servidor Auth já retorne sessão com e-mail confirmado, executa onboarding imediatamente
   if (data.session && data.user?.email_confirmed_at) {
-    const rpcResult = await params.supabase.rpc('complete_account_onboarding', {
-      p_username: username,
-      p_display_name: displayName,
-      p_declared_age_years: declaredAgeYears,
-      p_terms_version: CURRENT_TERMS_VERSION,
-    });
+    const { data: sessionData, error: sessionError } = await params.supabase.auth.getUser();
+    const user = sessionData?.user;
+    if (sessionError || !user || user.id !== data.user.id) {
+      return { ok: true, redirectTo: '/onboarding' };
+    }
 
-    if (rpcResult.error) {
+    const { error: onboardingError } = await completeAccountOnboardingForUser(user, parsed.data);
+    if (onboardingError) {
       return {
         ok: true,
         redirectTo: '/onboarding',
       };
     }
 
+    await params.supabase.auth.updateUser({ data: clearedPendingSignup });
     return {
       ok: true,
       redirectTo: '/feed',
@@ -222,12 +227,7 @@ export async function executeCompleteOnboarding(params: {
     };
   }
 
-  const { error: rpcError } = await params.supabase.rpc('complete_account_onboarding', {
-    p_username: parsed.data.username,
-    p_display_name: parsed.data.displayName,
-    p_declared_age_years: parsed.data.declaredAgeYears,
-    p_terms_version: CURRENT_TERMS_VERSION,
-  });
+  const { error: rpcError } = await completeAccountOnboardingForUser(user, parsed.data);
 
   if (rpcError) {
     if (rpcError.code === '23505') {
@@ -252,14 +252,7 @@ export async function executeCompleteOnboarding(params: {
   }
 
   // Limpa metadados provisórios após persistência atômica no banco
-  await params.supabase.auth.updateUser({
-    data: {
-      pending_username: null,
-      pending_display_name: null,
-      pending_declared_age_years: null,
-      pending_terms_version: null,
-    },
-  });
+  await params.supabase.auth.updateUser({ data: clearedPendingSignup });
 
   return {
     ok: true,

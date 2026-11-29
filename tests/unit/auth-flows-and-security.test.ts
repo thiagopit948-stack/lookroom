@@ -1,3 +1,4 @@
+import { birthDateReferenceYear } from '@/modules/auth/domain/birth-date';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -21,9 +22,13 @@ import {
 } from '@/modules/auth/server/auth-service';
 import { resolveAuthenticatedSessionContext } from '@/modules/auth/server/session';
 
+const adminClient = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/supabase/admin', () => ({ createSupabaseRestrictedAdminClient: adminClient }));
+
 describe('Auth SSR, Session Context, Route Guards, Onboarding & LGPD Account Deletion', () => {
   beforeEach(() => {
     resetRateLimitBucketsForTesting();
+    adminClient.mockReset();
   });
 
   it('prevents Open Redirect attacks in sanitizeInternalRedirectPath', () => {
@@ -50,7 +55,7 @@ describe('Auth SSR, Session Context, Route Guards, Onboarding & LGPD Account Del
     expect(isProtectedRoutePath('/admin/reports')).toBe(true);
     expect(isProtectedRoutePath('/')).toBe(false);
 
-    expect(isGuestOnlyRoutePath('/entrar')).toBe(true);
+    expect(isGuestOnlyRoutePath('/entrar')).toBe(false);
     expect(isGuestOnlyRoutePath('/criar-conta')).toBe(true);
     expect(isGuestOnlyRoutePath('/recuperar-senha')).toBe(false);
   });
@@ -85,7 +90,7 @@ describe('Auth SSR, Session Context, Route Guards, Onboarding & LGPD Account Del
         displayName: 'Aurora Couture',
         email: 'aurora@example.com',
         password: 'StrongPassword123',
-        declaredAgeYears: 16,
+        birthDate: { day: '1', month: '1', year: String(birthDateReferenceYear() - 16) },
         acceptedTermsAndPrivacy: true,
       },
     });
@@ -93,6 +98,45 @@ describe('Auth SSR, Session Context, Route Guards, Onboarding & LGPD Account Del
     expect(result.ok).toBe(true);
     expect(result.requiresEmailConfirmation).toBe(true);
     expect(signUpMock).toHaveBeenCalledOnce();
+  });
+
+  it('calcula a idade no servidor e envia ao Supabase apenas a idade provisória assinada', async () => {
+    vi.stubEnv('SUPABASE_SECRET_KEY', 'local-signature-test-key');
+    const signUp = vi.fn().mockResolvedValue({ data: { session: null, user: null }, error: null });
+    const supabase = { auth: { signUp } } as unknown as SupabaseClient<Database>;
+    const input = {
+      username: 'aurora',
+      displayName: 'Aurora',
+      email: 'aurora@example.com',
+      password: 'StrongPassword123',
+      birthDate: { day: '1', month: '1', year: String(birthDateReferenceYear() - 16) },
+      acceptedTermsAndPrivacy: true,
+    };
+    const params = { supabase, appBaseUrl: 'http://localhost:3000', clientIpKey: 'birth-date-test' };
+    try {
+      expect(await executeSignUp({ ...params, rawInput: { ...input, declaredAgeYears: 19 } }))
+        .toMatchObject({ ok: false });
+      expect(signUp).not.toHaveBeenCalled();
+
+      expect(await executeSignUp({ ...params, rawInput: input }))
+        .toMatchObject({ ok: true, requiresEmailConfirmation: true });
+      expect(signUp).toHaveBeenCalledWith({
+        email: input.email,
+        password: input.password,
+        options: {
+          emailRedirectTo: 'http://localhost:3000/api/auth/callback?next=%2Fonboarding',
+          data: {
+            pending_username: 'aurora',
+            pending_display_name: 'Aurora',
+            pending_declared_age_years: 16,
+            pending_terms_version: expect.any(String),
+            pending_signup_proof: expect.stringMatching(/^[0-9a-f]{64}$/),
+          },
+        },
+      });
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('blocks unconfirmed email login and routes confirmed users without profile to /onboarding', async () => {
@@ -189,8 +233,8 @@ describe('Auth SSR, Session Context, Route Guards, Onboarding & LGPD Account Del
         }),
         updateUser: updateUserMock,
       },
-      rpc: rpcMock,
     } as unknown as SupabaseClient<Database>;
+    adminClient.mockReturnValue({ rpc: rpcMock });
 
     const duplicateResult = await executeCompleteOnboarding({
       supabase: mockSupabase,
@@ -198,7 +242,7 @@ describe('Auth SSR, Session Context, Route Guards, Onboarding & LGPD Account Del
       rawInput: {
         username: 'taken_name',
         displayName: 'Aurora',
-        declaredAgeYears: 19,
+        birthDate: { day: '1', month: '1', year: String(birthDateReferenceYear() - 19) },
         acceptedTermsAndPrivacy: true,
       },
     });
@@ -212,13 +256,60 @@ describe('Auth SSR, Session Context, Route Guards, Onboarding & LGPD Account Del
       rawInput: {
         username: 'unique_aurora',
         displayName: 'Aurora',
-        declaredAgeYears: 19,
+        birthDate: { day: '1', month: '1', year: String(birthDateReferenceYear() - 19) },
         acceptedTermsAndPrivacy: true,
       },
     });
 
     expect(successResult).toEqual({ ok: true, redirectTo: '/feed' });
+    expect(rpcMock).toHaveBeenLastCalledWith('complete_account_onboarding_server', expect.objectContaining({
+      p_actor_id: '11111111-1111-4111-8111-111111111111',
+      p_declared_age_years: 19,
+    }));
     expect(updateUserMock).toHaveBeenCalledOnce();
+  });
+
+  it('rejeita ID, idade e visibilidade fornecidos diretamente e não instancia o cliente privilegiado', async () => {
+    const getUser = vi.fn();
+    const supabase = { auth: { getUser } } as unknown as SupabaseClient<Database>;
+    const birthDate = { day: '1', month: '1', year: String(birthDateReferenceYear() - 16) };
+    const input = { username: 'aurora', displayName: 'Aurora', birthDate, acceptedTermsAndPrivacy: true };
+    const params = { supabase, clientIpKey: 'onboarding-invalid' };
+
+    for (const invalidInput of [
+      { ...input, userId: '22222222-2222-4222-8222-222222222222' },
+      { ...input, declaredAgeYears: 18 },
+      { ...input, visibility: 'public' },
+      { ...input, birthDate: { ...birthDate, day: '31', month: '4' } },
+      { ...input, birthDate: { ...birthDate, year: String(birthDateReferenceYear() + 1) } },
+    ]) {
+      expect(await executeCompleteOnboarding({ ...params, rawInput: invalidInput })).toMatchObject({ ok: false });
+    }
+    expect(getUser).not.toHaveBeenCalled();
+    expect(adminClient).not.toHaveBeenCalled();
+  });
+
+  it('não conclui o cadastro imediato se a sessão verificada pertence a outra conta', async () => {
+    const supabase = {
+      auth: {
+        signUp: vi.fn().mockResolvedValue({
+          data: { session: {}, user: { id: 'new-user', email_confirmed_at: 'confirmed' } }, error: null,
+        }),
+        getUser: vi.fn().mockResolvedValue({
+          data: { user: { id: 'other-user', email_confirmed_at: 'confirmed' } }, error: null,
+        }),
+      },
+    } as unknown as SupabaseClient<Database>;
+    const result = await executeSignUp({
+      supabase, appBaseUrl: 'http://localhost:3000', clientIpKey: 'signup-identity-mismatch',
+      rawInput: {
+        username: 'aurora', displayName: 'Aurora', email: 'aurora@example.com', password: 'StrongPassword123',
+        birthDate: { day: '1', month: '1', year: String(birthDateReferenceYear() - 16) },
+        acceptedTermsAndPrivacy: true,
+      },
+    });
+    expect(result).toEqual({ ok: true, redirectTo: '/onboarding' });
+    expect(adminClient).not.toHaveBeenCalled();
   });
 
   it('resolves suspended and anonymous session contexts accurately', async () => {

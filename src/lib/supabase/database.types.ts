@@ -154,8 +154,9 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
-      complete_account_onboarding: {
+      complete_account_onboarding_server: {
         Args: {
+          p_actor_id: string;
           p_declared_age_years: number;
           p_display_name: string;
           p_terms_version: string;

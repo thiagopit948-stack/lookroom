@@ -20,7 +20,6 @@ export type SessionAccountState =
       readonly pendingMetadata: {
         readonly username?: string;
         readonly displayName?: string;
-        readonly declaredAgeYears?: number;
       };
     }
   | {
@@ -72,10 +71,6 @@ export async function resolveAuthenticatedSessionContext(
       typeof rawMeta.pending_username === 'string' ? rawMeta.pending_username : undefined;
     const pendingDisplayName =
       typeof rawMeta.pending_display_name === 'string' ? rawMeta.pending_display_name : undefined;
-    const pendingAge =
-      typeof rawMeta.pending_declared_age_years === 'number'
-        ? rawMeta.pending_declared_age_years
-        : undefined;
 
     return {
       status: 'needs_onboarding',
@@ -84,7 +79,6 @@ export async function resolveAuthenticatedSessionContext(
       pendingMetadata: {
         ...(pendingUsername !== undefined ? { username: pendingUsername } : {}),
         ...(pendingDisplayName !== undefined ? { displayName: pendingDisplayName } : {}),
-        ...(pendingAge !== undefined ? { declaredAgeYears: pendingAge } : {}),
       },
     };
   }

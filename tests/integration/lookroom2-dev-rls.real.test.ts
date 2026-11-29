@@ -121,7 +121,8 @@ describe.runIf(shouldRunRealRls)(
       });
       expect(loginB.error).toBeNull();
 
-      const onboardA = await userAClient.rpc('complete_account_onboarding', {
+      const onboardA = await adminClient.rpc('complete_account_onboarding_server', {
+        p_actor_id: loginA.data.user!.id,
         p_username: usernameA,
         p_display_name: 'Ephemeral Adult A',
         p_declared_age_years: 21,
@@ -129,7 +130,8 @@ describe.runIf(shouldRunRealRls)(
       });
       expect(onboardA.error).toBeNull();
 
-      const onboardB = await userBClient.rpc('complete_account_onboarding', {
+      const onboardB = await adminClient.rpc('complete_account_onboarding_server', {
+        p_actor_id: loginB.data.user!.id,
         p_username: usernameB,
         p_display_name: 'Ephemeral Minor B',
         p_declared_age_years: 15,

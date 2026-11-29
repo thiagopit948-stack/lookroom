@@ -15,7 +15,8 @@ export const PROTECTED_ROUTE_PREFIXES = [
   '/perfil',
 ] as const;
 
-export const GUEST_ONLY_ROUTES = ['/entrar', '/criar-conta'] as const;
+// A página de login verifica a conta no servidor antes de redirecionar.
+export const GUEST_ONLY_ROUTES = ['/criar-conta'] as const;
 
 export function isProtectedRoutePath(pathname: string): boolean {
   return PROTECTED_ROUTE_PREFIXES.some(

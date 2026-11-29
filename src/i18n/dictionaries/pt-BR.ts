@@ -95,7 +95,10 @@ export const ptBRDictionary = {
       passwordLabel: 'Senha',
       passwordHint: 'Mínimo de 10 caracteres, incluindo pelo menos uma letra e um número.',
       passwordPlaceholder: 'Crie uma senha forte',
-      ageLabel: 'Sua idade atual (anos)',
+      birthDateLabel: 'Data de nascimento',
+      birthDayLabel: 'Dia',
+      birthMonthLabel: 'Mês',
+      birthYearLabel: 'Ano',
       ageHint: 'Usada apenas para aplicar proteções de privacidade e elegibilidade (LGPD / ECA Digital).',
       minorProtectionNotice:
         'Proteção reforçada ativa (13 a 17 anos): perfil com privacidade protetiva por padrão e bloqueio automático de compras reais e anúncios recompensados.',

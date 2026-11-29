@@ -3,7 +3,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { isSupabaseRuntimeConfigured } from '@/lib/env';
 import { sanitizeInternalRedirectPath } from '@/lib/security/redirect';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { CURRENT_TERMS_VERSION, onboardingInputSchema } from '@/modules/auth/domain/schemas';
+import { completeAccountOnboardingForUser } from '@/modules/auth/server/complete-account-onboarding';
+import { clearedPendingSignup, verifyPendingSignup } from '@/modules/auth/server/pending-signup';
 
 const ALLOWED_OTP_TYPES = new Set<EmailOtpType>([
   'signup',
@@ -64,10 +65,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(recoveryTarget);
   }
 
-  const { data: userData } = await supabase.auth.getUser();
+  const { data: userData, error: userError } = await supabase.auth.getUser();
   const user = userData?.user;
 
-  if (!user || user.is_anonymous === true || !user.email_confirmed_at) {
+  if (userError || !user || user.is_anonymous === true || !user.email_confirmed_at) {
     return NextResponse.redirect(errorRedirect);
   }
 
@@ -79,33 +80,13 @@ export async function GET(request: NextRequest) {
 
   if (!existingProfile) {
     const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
-    const candidateOnboarding = onboardingInputSchema.safeParse({
-      username: meta.pending_username,
-      displayName: meta.pending_display_name,
-      declaredAgeYears: meta.pending_declared_age_years,
-      acceptedTermsAndPrivacy: true,
-    });
+    const candidateOnboarding = verifyPendingSignup(user.email, meta);
 
-    if (candidateOnboarding.success) {
-      const { error: rpcError } = await supabase.rpc('complete_account_onboarding', {
-        p_username: candidateOnboarding.data.username,
-        p_display_name: candidateOnboarding.data.displayName,
-        p_declared_age_years: candidateOnboarding.data.declaredAgeYears,
-        p_terms_version:
-          typeof meta.pending_terms_version === 'string'
-            ? meta.pending_terms_version
-            : CURRENT_TERMS_VERSION,
-      });
+    if (candidateOnboarding) {
+      const { error: rpcError } = await completeAccountOnboardingForUser(user, candidateOnboarding);
 
       if (!rpcError) {
-        await supabase.auth.updateUser({
-          data: {
-            pending_username: null,
-            pending_display_name: null,
-            pending_declared_age_years: null,
-            pending_terms_version: null,
-          },
-        });
+        await supabase.auth.updateUser({ data: clearedPendingSignup });
 
         const destination = request.nextUrl.clone();
         destination.pathname = '/feed';

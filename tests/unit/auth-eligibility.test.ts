@@ -1,3 +1,4 @@
+import { birthDateReferenceYear } from '@/modules/auth/domain/birth-date';
 import { describe, expect, it } from 'vitest';
 import { signUpInputSchema } from '@/modules/auth/domain/schemas';
 import { evaluateAgeEligibility } from '@/modules/auth/domain/types';
@@ -67,7 +68,7 @@ describe('Auth Eligibility & LGPD / ECA Digital Rules (Declared vs. Verified Age
       displayName: 'Fake Admin',
       email: 'user@example.com',
       password: 'StrongPassword123',
-      declaredAgeYears: 19,
+      birthDate: { day: '1', month: '1', year: String(birthDateReferenceYear() - 19) },
       acceptedTermsAndPrivacy: true,
     });
     expect(reservedAttempt.success).toBe(false);
@@ -77,7 +78,7 @@ describe('Auth Eligibility & LGPD / ECA Digital Rules (Declared vs. Verified Age
       displayName: 'Bella Runway',
       email: 'bella@example.com',
       password: 'short',
-      declaredAgeYears: 19,
+      birthDate: { day: '1', month: '1', year: String(birthDateReferenceYear() - 19) },
       acceptedTermsAndPrivacy: true,
     });
     expect(weakPasswordAttempt.success).toBe(false);
@@ -87,7 +88,7 @@ describe('Auth Eligibility & LGPD / ECA Digital Rules (Declared vs. Verified Age
       displayName: 'Kid Player',
       email: 'kid@example.com',
       password: 'StrongPassword123',
-      declaredAgeYears: 11,
+      birthDate: { day: '1', month: '1', year: String(birthDateReferenceYear() - 11) },
       acceptedTermsAndPrivacy: true,
     });
     expect(underageAttempt.success).toBe(false);
@@ -99,7 +100,7 @@ describe('Auth Eligibility & LGPD / ECA Digital Rules (Declared vs. Verified Age
       displayName: ' Aurora Couture ',
       email: '  AURORA@Example.com ',
       password: 'RunwayPassword2026',
-      declaredAgeYears: 16,
+      birthDate: { day: '1', month: '1', year: String(birthDateReferenceYear() - 16) },
       acceptedTermsAndPrivacy: true,
     });
 
