@@ -4,7 +4,7 @@ As imagens do Preview foram capturadas pelo autor em **29/11/2026**. E3 e E4 sã
 
 | Evidência | Estado | Comprovação |
 | --- | --- | --- |
-| E1 · Projeto e histórico | Parcial | Histórico preservado. Capturas da branch e acesso docente pendentes. [Histórico](E1-historico-local.txt) |
+| E1 · Projeto e histórico | Capturas adicionadas | Branch de avaliação, histórico e commit acadêmico documentados. Acesso docente e contribuições individuais pendentes. [Capturas](#e1--projeto-e-histórico) |
 | E2 · CRUD e persistência | CRUD demonstrado | Criação, leitura, edição e exclusão capturadas. F5 confirmado pelo autor. [Capturas](#e2--crud-e-persistência) |
 | E3 · Integridade e SQL | Gerada no PGlite | O JOIN relacionou três tabelas e mostrou cinco looks com autoria e capa. A agregação encontrou seis looks de dois autores em `pinkdream` e três looks de um autor em `lacos`. [DER](../diagrama-banco.md) · [JOIN](E3-01-looks-com-autoria.txt) · [Agregação](E3-02-looks-por-hashtag.txt) |
 | E4 · Índice e plano | Gerada no PGlite | A ordenação explícita desapareceu quando `posts_feed_cursor_idx` passou a fornecer a ordem, com as mesmas 12 linhas. [Antes](E4-explain-antes.txt) · [Depois](E4-explain-depois.txt) · [DDL e ambiente](E4-metadados.txt) |
@@ -13,7 +13,13 @@ As imagens do Preview foram capturadas pelo autor em **29/11/2026**. E3 e E4 sã
 
 ## E1 · Projeto e histórico
 
-O histórico local e remoto foi preservado. Para completar E1, capture a branch de avaliação e os commits, com datas e autores, e confirme o acesso do docente ao repositório privado. [Branch de avaliação](https://github.com/thiagopit948-stack/lookroom/tree/preview/pink-dream) · [Registro histórico](E1-historico-local.txt)
+| Arquivo | O que a captura comprova |
+| --- | --- |
+| [E1-01 · Branch e repositório](E1-01-branch-repositorio.png) | A visão do repositório no GitHub mostra a branch `preview/pink-dream`, o README e o diretório `docs/academico/`. |
+| [E1-02 · Histórico de commits](E1-02-historico-commits.png) | O histórico mostra mensagens de commits e registros em datas diferentes, incluindo a atualização acadêmica e a revisão de autenticação. |
+| [E1-03 · Commit acadêmico](E1-03-commit-academico.png) | A página de `7b122d5` identifica o commit de consolidação das evidências e os 16 arquivos alterados naquela publicação. |
+
+O acesso do docente ao repositório privado e a comprovação das contribuições individuais seguem pendentes. [Branch de avaliação](https://github.com/thiagopit948-stack/lookroom/tree/preview/pink-dream) · [Registro histórico](E1-historico-local.txt)
 
 ## E2 · CRUD e persistência
 
