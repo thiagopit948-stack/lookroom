@@ -1,0 +1,16 @@
+PostgreSQL 18.6 (PGlite 0.5.16) on wasm32-unknown-emscripten, compiled by emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 6.0.13 (e13ee988ce3d87a738dd8f3661d02223308c412a), 32-bit
+PGlite em memória | UTC | 50000 posts fictícios, 45000 não ocultos
+
+Migrations aplicadas:
+20261118031815_foundation_identity_rbac_audit.sql
+20261118041500_social_core_profiles_posts_tags_storage.sql
+20261120010000_secure_social_media.sql
+20261120160000_profile_media_bindings.sql
+20261120190000_social_follows_likes.sql
+20261120200000_social_counts_onboarding.sql
+20261121010000_social_discovery.sql
+20261121020000_social_trends.sql
+
+CREATE INDEX posts_feed_cursor_idx ON public.posts USING btree (created_at DESC, id DESC) WHERE (is_hidden_by_moderation = false);
+
+As mesmas 12 linhas retornaram nas duas fases.

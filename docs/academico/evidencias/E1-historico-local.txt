@@ -1,0 +1,16 @@
+Histórico local em 29/11/2026
+Branch: preview/pink-dream
+Comando: git log -3 --format='%h | %as | %s'
+
+ad2bf43 | 2026-11-22 | Prepare LookRoom Pink Dream for Vercel Preview
+2c1dde2 | 2026-11-19 | wip: preservar desenvolvimento parcial da fase 3
+70cb81a | 2026-11-18 | feat(foundation): consolidate phase 2 architecture, auth ssr, design system, and migration 0001
+
+Registro suplementar. A captura da interface GitHub e a atribuição dos commits aos integrantes estão pendentes.
+
+Conferência da Fase 3.13 em 29/11/2026:
+Repositório privado: https://github.com/thiagopit948-stack/lookroom
+Branch remota: https://github.com/thiagopit948-stack/lookroom/tree/preview/pink-dream
+O histórico remoto está um commit à frente de ad2bf43, com README.md como único arquivo desse avanço:
+8edfee2 | docs: add academic project documentation
+Os metadados locais de autoria não comprovam a composição da equipe nem o acesso dos docentes.
