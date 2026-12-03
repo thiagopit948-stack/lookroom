@@ -1,6 +1,6 @@
 # Evidências técnicas e registros de validação — LookRoom
 
-Este índice reúne capturas de interface, resultados do laboratório SQL e registros de testes do LookRoom. As categorias E1–E6 também organizam a comprovação acadêmica, sem substituir a documentação do produto.
+Este índice reúne capturas de interface, resultados do laboratório SQL e registros de testes do LookRoom. As categorias E1–E7 organizam a comprovação acadêmica e os registros técnicos do produto.
 
 As capturas do Preview foram feitas em **29/11/2026**; E3 e E4 correspondem a um laboratório PostgreSQL/PGlite com dados fictícios. As imagens de Preview não devem ser apresentadas como capturas de Production. [Relatório técnico](../relatorio.md) · [Production](https://lookroom-ten.vercel.app) · [Preview](https://lookroom-git-preview-pink-dream-tjmlb.vercel.app)
 
@@ -12,6 +12,7 @@ As capturas do Preview foram feitas em **29/11/2026**; E3 e E4 correspondem a um
 | E4 · Índice e plano | Gerada no PGlite | A ordenação explícita desapareceu quando `posts_feed_cursor_idx` passou a fornecer a ordem, com as mesmas 12 linhas. [Antes](E4-explain-antes.txt) · [Depois](E4-explain-depois.txt) · [DDL e ambiente](E4-metadados.txt) |
 | E5 · IA real | Demonstrada no Preview | Entrada, resposta do GroqCloud, aplicação e resultado publicado. [Capturas](#e5--ia-real) |
 | E6 · Preview público e mobile | Demonstrada no Preview | Responsividade em celular capturada. Acesso sem login do Vercel informado pelo autor. [Capturas](#e6--preview-público-e-mobile) |
+| E7 · Validação do ambiente Production | Capturas e teste manual | Telas de redefinição, feed, editor e cadastro no domínio oficial. Persistência após F5 e redefinição de senha confirmadas pelo autor. [Capturas](#e7--validação-do-ambiente-production) |
 
 ## E1 · Projeto e histórico
 
@@ -72,3 +73,19 @@ A interface orienta a revisar a resposta do GroqCloud antes de publicar. As evid
 | [E6-02 · Publicação no celular](E6-02-post-mobile-completo.jpg) | Mídia, navegação do carrossel, legenda, hashtags e indicador de curtidas. |
 
 O autor confirmou que o endereço abriu sem autenticação do Vercel. As imagens mostram o feed em celular com sessão do LookRoom. O ambiente documentado é um Preview da branch de avaliação. [Preview público](https://lookroom-git-preview-pink-dream-tjmlb.vercel.app) · [Testes locais](E6-testes-locais.md) · [Distinção de ambientes](../entrega.md#vercel)
+
+## E7 — Validação do ambiente Production
+
+O domínio `lookroom-ten.vercel.app` está visível nas cinco capturas. [Abrir Production](https://lookroom-ten.vercel.app)
+
+| Captura | O que está documentado |
+| --- | --- |
+| [E7-01 · Redefinir senha](production/E7-01-recuperacao-senha-production.png) | A tela `/atualizar-senha` foi aberta em Production, com os campos de nova senha e confirmação. |
+| [E7-02 · Feed](production/E7-02-feed-production.png) | A rota `/feed` exibe uma publicação existente, com imagem, legenda, hashtags e contagem de curtidas. |
+| [E7-03 · Feed após F5](production/E7-03-persistencia-f5-production.png) | A rota `/feed` continuou acessível após o F5 relatado pelo autor, com a mesma publicação visível. |
+| [E7-04 · Criar look](production/E7-04-criar-look-production.png) | A rota `/looks/novo` exibe o editor, com seleção de imagens e campos de legenda, descrição e hashtags. |
+| [E7-05 · Criar conta](production/E7-05-criar-conta-production.png) | A rota `/criar-conta` exibe o formulário de cadastro, incluindo e-mail, senha, data de nascimento e aceite dos termos. |
+
+As capturas dos formulários registram sua abertura. Publicação de um novo look, conclusão de cadastro e salvamento de senha ficaram fora desses registros visuais.
+
+**Teste manual de recuperação.** Thiago José Gomes confirmou que conseguiu redefinir e salvar uma nova senha com um link real no Preview e em Production. [Registro do teste](../entrega.md#vercel)

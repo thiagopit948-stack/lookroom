@@ -26,7 +26,7 @@ Para avaliação ou colaboração, o proprietário precisa conceder acesso ao re
 
 O projeto utiliza variáveis de ambiente separadas para as URLs do aplicativo e credenciais restritas ao servidor. **Production e Preview compartilham temporariamente o mesmo Supabase DEV**, portanto os dados persistidos não são isolados entre ambientes.
 
-A correção SSR da recuperação de senha foi publicada inicialmente no **Preview** e posteriormente em **Production** no commit `df58601`. O autor confirmou que conseguiu salvar uma nova senha com um link real no Preview e, após nova tentativa no domínio oficial, informou que a recuperação passou a funcionar em Production. O problema anterior de redirecionamento ao login foi superado no teste mais recente; o Supabase apresentou também um limite temporário de envio (`429 / over_email_send_rate_limit`) durante a investigação. Não há capturas específicas do teste de recuperação anexadas.
+A correção SSR da recuperação de senha foi publicada inicialmente no **Preview** e posteriormente em **Production** no commit `df58601`. O autor confirmou manualmente o salvamento de uma nova senha com link real em ambos os ambientes. Durante a investigação, o Supabase apresentou um limite temporário de envio (`429 / over_email_send_rate_limit`). E7-01 registra a abertura do formulário de redefinição em Production. [Captura E7-01](evidencias/production/E7-01-recuperacao-senha-production.png)
 
 ## Validação
 
@@ -39,8 +39,8 @@ A correção SSR da recuperação de senha foi publicada inicialmente no **Previ
 | Persistência | F5 e reabertura do navegador no Preview, documentados em [E2-07 a E2-09](evidencias/README.md#e2--teste-manual-de-persistência) |
 | IA | Sugestão real via GroqCloud, aplicada ao editor e publicada, documentada em [E5](evidencias/README.md#e5--ia-real) |
 | Interface móvel | Feed em navegador móvel, documentado em [E6](evidencias/README.md#e6--preview-público-e-mobile) |
-| Production | Login, feed e sessão após F5 confirmados pelo autor; capturas específicas desse ambiente ainda não anexadas |
-| Recuperação de senha | Correção SSR validada por testes automatizados e pelo fluxo real relatado pelo autor em Preview e Production; sem captura específica anexada |
+| Production | Acesso no domínio oficial documentado nas cinco capturas de [E7](evidencias/README.md#e7--validação-do-ambiente-production). Login, feed e manutenção da sessão após F5 confirmados pelo autor. |
+| Recuperação de senha | Abertura do formulário em [E7-01](evidencias/production/E7-01-recuperacao-senha-production.png). Salvamento da nova senha confirmado manualmente pelo autor em Preview e Production. |
 
 O build foi executado em uma cópia isolada no Windows com `CIRCLE_NODE_TOTAL=2` e `UV_THREADPOOL_SIZE=1` somente no processo. Esse ajuste contornou uma falha `EPERM` relacionada a concorrência de criação de diretórios, sem mudanças permanentes no código da aplicação. [Histórico de testes](evidencias/E6-testes-locais.md).
 
@@ -49,7 +49,7 @@ O build foi executado em uma cópia isolada no Windows com `CIRCLE_NODE_TOTAL=2`
 - [Relatório técnico](relatorio.md) — arquitetura, persistência, segurança, IA e consultas.
 - [Modelo relacional](diagrama-banco.md) — entidades, relacionamentos e integridade.
 - [Consultas e laboratório SQL](sql/) — JOIN, agregação, índice e planos.
-- [Índice de evidências](evidencias/README.md) — materiais E1–E6.
+- [Índice de evidências](evidencias/README.md) — materiais E1–E7.
 - [Matriz de requisitos acadêmicos](matriz-requisitos.md) — conferência complementar específica da avaliação.
 
-**Documentação complementar pendente:** anexar, se necessário, capturas específicas do domínio Production, incluindo a recuperação de senha. Os testes reais de recuperação foram confirmados pelo autor, mas sua comprovação em imagem não foi adicionada ao repositório.
+As capturas E7 registram a leitura de uma publicação existente e o acesso aos formulários em Production. O resultado do salvamento da senha está registrado no relato do autor. [Escopo das capturas de Production](evidencias/README.md#e7--validação-do-ambiente-production).

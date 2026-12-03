@@ -124,11 +124,11 @@ O script utiliza dados sintéticos e grava os resultados em pasta temporária, s
 
 Na validação local mais recente da correção SSR de autenticação, foram relatados **186 testes aprovados em 19 arquivos**, além de TypeScript e ESLint sem erros. O build completo terminou com código `0` e concluiu **18/18 páginas** no pré-render em cópia isolada. No Windows, o processo de build utilizou `CIRCLE_NODE_TOTAL=2` e `UV_THREADPOOL_SIZE=1` para contornar a falha `EPERM` de criação concorrente de diretórios.
 
-Os testes automatizados da recuperação utilizaram Supabase simulado. Em seguida, o autor testou o link real no Preview, recebeu a mensagem de redefinição e salvou uma nova senha com sucesso. O fluxo também foi confirmado manualmente no domínio Production após a publicação da correção. Não há captura específica desses testes anexada.
+Os testes automatizados da recuperação utilizaram Supabase simulado. Em seguida, o autor confirmou manualmente que salvou uma nova senha com um link real no Preview e em Production. E7-01 registra a abertura da tela de redefinição no domínio de Production. [Captura E7-01](evidencias/production/E7-01-recuperacao-senha-production.png)
 
-No domínio de Production, [lookroom-ten.vercel.app](https://lookroom-ten.vercel.app), o autor confirmou manualmente login com conta existente, acesso ao feed, visualização das publicações e manutenção da sessão após F5. A Vercel confirmou o deployment Production **Ready** do commit `df58601`, que inclui a correção SSR de recuperação. Após esse deployment, o autor informou que o fluxo real de redefinição de senha voltou a funcionar.
+No domínio de Production, [lookroom-ten.vercel.app](https://lookroom-ten.vercel.app), o autor confirmou manualmente login com conta existente, leitura das publicações e manutenção da sessão após F5. A Vercel registrou o deployment Production `df58601` como **Ready**. E7-02 mostra uma publicação persistida no feed e E7-03 registra o feed após o F5 informado pelo autor. E7-04 e E7-05 mostram os formulários de criação de look e de cadastro abertos. [Validação de Production](evidencias/README.md#e7--validação-do-ambiente-production)
 
-Os testes visuais e SQL existentes estão organizados em [evidências E1–E6](evidencias/README.md). O [registro de ambientes e implantação](entrega.md) distingue o que foi testado no Preview e o que foi efetivamente verificado em Production.
+As [evidências E1–E7](evidencias/README.md) reúnem os testes de interface e os resultados SQL. O [registro de ambientes e implantação](entrega.md) distingue os testes do Preview dos registros de Production.
 
 ## Limitações e próximos cuidados
 
