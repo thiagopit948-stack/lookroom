@@ -286,9 +286,21 @@ export async function executePasswordResetRequest(params: {
   const redirectUrl = new URL('/api/auth/callback', params.appBaseUrl);
   redirectUrl.searchParams.set('next', '/atualizar-senha');
 
-  await params.supabase.auth.resetPasswordForEmail(parsed.data.email, {
+  const { error } = await params.supabase.auth.resetPasswordForEmail(parsed.data.email, {
     redirectTo: redirectUrl.toString(),
   });
+
+  if (error) {
+    const isEmailRateLimited =
+      error.status === 429 || error.code === 'over_email_send_rate_limit';
+
+    return {
+      ok: false,
+      message: isEmailRateLimited
+        ? 'O serviço de e-mail atingiu o limite temporário de envios. Tente novamente mais tarde.'
+        : 'Não foi possível solicitar a recuperação agora. Tente novamente mais tarde.',
+    };
+  }
 
   return {
     ok: true,
