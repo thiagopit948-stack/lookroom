@@ -70,7 +70,7 @@ O LookRoom adota processamento de imagens no servidor com Sharp, com recodifica�
 
 No banco, a modelagem relacional utiliza chaves primárias, estrangeiras, restrições e políticas de acesso. Ações de modificação passam por handlers autenticados e por RPCs restritas ao servidor. Os controles de segurança são verificáveis no código e nos testes; isso não equivale a afirmar que o produto esteja livre de vulnerabilidades.
 
-A recuperação de senha envolve um callback SSR com troca de código ou token por sessão. Uma correção recente foi validada com testes simulados de PKCE, `token_hash`, cookies e rotas protegidas. **O fluxo de e-mail em ambiente real ainda requer reteste** após o limite temporário do serviço Supabase ter impedido novas solicitações.
+A recuperação de senha envolve um callback SSR com troca de código ou token por sessão. A correção foi validada com testes simulados de PKCE, `token_hash`, cookies e rotas protegidas. Posteriormente, o autor confirmou a redefinição de senha com um link real no Preview e informou que o mesmo fluxo passou a funcionar em Production. Limites temporários de envio do Supabase foram observados durante a investigação anterior.
 
 ## Modelo de dados
 
@@ -124,15 +124,15 @@ O script utiliza dados sintéticos e grava os resultados em pasta temporária, s
 
 Na validação local mais recente da correção SSR de autenticação, foram relatados **186 testes aprovados em 19 arquivos**, além de TypeScript e ESLint sem erros. O build completo terminou com código `0` e concluiu **18/18 páginas** no pré-render em cópia isolada. No Windows, o processo de build utilizou `CIRCLE_NODE_TOTAL=2` e `UV_THREADPOOL_SIZE=1` para contornar a falha `EPERM` de criação concorrente de diretórios.
 
-Os testes do fluxo de recuperação utilizaram Supabase simulado, sem envio real de e-mails. Um novo Preview da correção foi publicado no commit `e874244` e alcançou estado Ready na Vercel. O teste real da recuperação continua pendente.
+Os testes automatizados da recuperação utilizaram Supabase simulado. Em seguida, o autor testou o link real no Preview, recebeu a mensagem de redefinição e salvou uma nova senha com sucesso. O fluxo também foi confirmado manualmente no domínio Production após a publicação da correção. Não há captura específica desses testes anexada.
 
-No domínio de Production, [lookroom-ten.vercel.app](https://lookroom-ten.vercel.app), o autor confirmou manualmente login com conta existente, acesso ao feed, visualização das publicações e manutenção da sessão após F5. O deploy de Production verificado corresponde ao commit `80f9976`, anterior à correção SSR; portanto, **não se afirma que a correção já esteja publicada em Production**.
+No domínio de Production, [lookroom-ten.vercel.app](https://lookroom-ten.vercel.app), o autor confirmou manualmente login com conta existente, acesso ao feed, visualização das publicações e manutenção da sessão após F5. A Vercel confirmou o deployment Production **Ready** do commit `df58601`, que inclui a correção SSR de recuperação. Após esse deployment, o autor informou que o fluxo real de redefinição de senha voltou a funcionar.
 
 Os testes visuais e SQL existentes estão organizados em [evidências E1–E6](evidencias/README.md). O [registro de ambientes e implantação](entrega.md) distingue o que foi testado no Preview e o que foi efetivamente verificado em Production.
 
 ## Limitações e próximos cuidados
 
-A aplicação está em evolução, especialmente nos fluxos dependentes de provedores externos e em recursos sociais adicionais. O envio de e-mails está sujeito à política e aos limites do Supabase. A correção da recuperação de senha precisa ser confirmada com um novo link real antes de ser considerada concluída no domínio oficial.
+A aplicação continua em evolução, especialmente nos recursos sociais adicionais e nas integrações com serviços externos. O envio de e-mails permanece sujeito à política e aos limites do Supabase, embora a recuperação de senha já tenha sido confirmada manualmente no Preview e em Production.
 
 Preview e Production utilizam temporariamente o mesmo banco Supabase DEV, compartilhando contas e publicações. Trata-se de uma configuração de demonstração, não de isolamento entre ambientes. A evolução para uso ampliado requer separar infraestruturas, revisar observabilidade e realizar novas verificações de segurança e operação.
 
