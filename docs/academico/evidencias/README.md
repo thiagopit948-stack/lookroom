@@ -62,7 +62,7 @@ Imagens renderizadas diretamente a partir das saídas registradas. [JOIN](E3-01-
 | [E5-02 · Sugestão aplicada](E5-02-sugestao-aplicada.png) | Legenda e hashtags preenchidas no editor após aplicar a sugestão. |
 | [E5-03 · Publicação com IA](E5-03-publicacao-com-ia.png) | Sugestão aplicada visível no cartão publicado no feed. |
 
-A interface orienta a revisar a resposta do GroqCloud antes de publicar. E5-02 e E5-03 reutilizam as mesmas capturas de E2-01 e E2-02, pois mostram o mesmo look no fluxo de IA e no CRUD.
+A interface orienta a revisar a resposta do GroqCloud antes de publicar. As evidências E5-02 e E5-03 documentam etapas relacionadas ao mesmo fluxo de criação apresentado em E2-01 e E2-02, mas os arquivos de imagem correspondentes são distintos; não devem ser descritos como capturas idênticas.
 
 ## E6 · Preview público e mobile
 
