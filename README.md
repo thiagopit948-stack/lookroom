@@ -1,77 +1,132 @@
-# LookRoom — Pink Dream
+# LookRoom
 
-Rede social para jogadores que criam looks e querem compartilhar suas produções, encontrar referências e organizar publicações por hashtags. O fluxo de demonstração é criar um look, consultar o feed após recarregar, editar a publicação e excluir o item de teste. O tema visual é Pink Dream.
+**Moda gamer, criatividade e comunidade em um só lugar.**
 
-**Projeto Integrador — Desenvolvimento Web para IA + Banco de Dados. Prazo 04/12/2026.**
+O **LookRoom** é uma plataforma social voltada à moda em jogos, criada para que jogadores compartilhem looks, encontrem referências e construam um espaço em torno das próprias criações. Inspirado pela comunidade de *Dress to Impress*, o produto reúne publicações com imagens, legendas, hashtags, perfis e ferramentas de descoberta em uma experiência visual própria: **Pink Dream**.
 
-| Informação | Situação |
+**Autor:** Thiago José Gomes  
+**Versão:** `0.1.0`  
+**Aplicação:** [lookroom-ten.vercel.app](https://lookroom-ten.vercel.app)  
+**Ambiente de desenvolvimento publicado:** [Preview — pink-dream](https://lookroom-git-preview-pink-dream-tjmlb.vercel.app)
+
+> O LookRoom está em desenvolvimento ativo. As funcionalidades descritas a seguir distinguem o que já está implementado dos recursos planejados. A implantação Production atual utiliza, temporariamente, o mesmo projeto Supabase DEV do Preview; os dois ambientes compartilham dados.
+
+## O que você pode fazer
+
+- **Criar e publicar looks:** enviar de uma a quatro imagens, adicionar legenda, descrição e hashtags.
+- **Explorar publicações:** navegar pelo feed, consultar perfis e descobrir looks e temas.
+- **Gerenciar suas criações:** editar texto e hashtags de publicações próprias ou excluí-las mediante confirmação.
+- **Interagir com a comunidade:** visualizar curtidas e recursos de descoberta e relacionamento disponibilizados na interface.
+- **Receber sugestões com IA:** informar uma descrição e gerar uma sugestão de legenda e hashtags via GroqCloud, com revisão antes da publicação.
+- **Usar no computador ou celular:** interface responsiva com identidade visual Pink Dream.
+
+A autenticação utiliza Supabase Auth. O fluxo de cadastro por e-mail, login e confirmação foi testado. **A recuperação de senha está em validação:** uma correção SSR/PKCE foi publicada no Preview, mas o fluxo real de redefinição ainda precisa de reteste com e-mail válido antes de ser considerado concluído em Production.
+
+## Tecnologias
+
+| Camada | Tecnologias |
 | --- | --- |
-| Instituição e curso | Piauí Instituto de Tecnologia. Bacharelado em Inteligência Artificial, 3º período |
-| Docente indicado no README do GitHub | Gabriel |
-| Versão da aplicação | `0.1.0` |
-| Autor identificado no README do GitHub | Thiago José Gomes. Composição da equipe e eventual autorização de entrega individual a confirmar com o docente |
-| Repositório de avaliação | Privado. Confirmar o acesso dos docentes à [branch preview/pink-dream](https://github.com/thiagopit948-stack/lookroom/tree/preview/pink-dream) |
-| Vercel | [Preview público da branch](https://lookroom-git-preview-pink-dream-tjmlb.vercel.app). Acesso sem autenticação do Vercel verificado pelo autor em 29/11/2026. [Registro da entrega](docs/academico/entrega.md#vercel) |
+| Interface | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 |
+| Backend | Route Handlers e Server Actions do Next.js, validação com Zod |
+| Dados | Supabase PostgreSQL, Auth, Storage privado e políticas RLS |
+| Mídia | Sharp para validação e recodificação de imagens no servidor |
+| Inteligência artificial | GroqCloud; modelo configurável, com padrão `openai/gpt-oss-120b` |
+| Qualidade | Vitest, Playwright, ESLint e TypeScript |
+| Hospedagem | Vercel, com ambientes Preview e Production |
 
-O LookRoom se inspira em Dress to Impress. As primeiras verificações acadêmicas usaram o commit `ad2bf43`. A documentação final foi preparada na branch `preview/pink-dream`, sobre a revisão publicada `78c5628`.
+## Como funciona
+
+1. O usuário cria uma conta ou faz login e completa o perfil, quando necessário.
+2. No editor, escolhe as imagens, escreve sua descrição e organiza as hashtags.
+3. Opcionalmente, solicita uma sugestão de legenda por IA e decide se deseja aplicá-la.
+4. A aplicação valida os dados no servidor, processa a mídia e registra a publicação no Supabase.
+5. O look aparece no feed e no perfil conforme as regras de acesso; o autor pode editar ou excluir a própria publicação.
+
+As informações persistem em banco relacional. O carregamento das imagens passa por rotas com verificação de acesso, e operações de escrita são protegidas por autenticação, checagens de titularidade e regras do banco.
+
+### Arquitetura resumida
+
+```text
+Navegador (React / Next.js)
+        |
+        v
+Next.js (páginas, Server Actions e Route Handlers)
+        |                         |
+        v                         v
+Supabase Auth / PostgreSQL    GroqCloud (sugestões)
+        |
+        v
+Supabase Storage privado
+```
+
+O modelo de dados e os relacionamentos estão descritos em [docs/academico/diagrama-banco.md](docs/academico/diagrama-banco.md). As migrations ficam em [supabase/migrations](supabase/migrations/).
 
 ## Executar localmente
 
-1. Abra a cópia entregue da branch `preview/pink-dream`. Use Node.js 24 e npm. Na raiz, execute `npm ci`.
-2. Para testar cadastro e publicação, use uma instância Supabase descartável com Auth, PostgreSQL e Storage. Em uma instância nova, aplique as nove [migrations](supabase/migrations/) em ordem de nome e pare no primeiro erro. Elas dependem de esquemas e papéis provisionados pelo Supabase. Confirme o destino antes de aplicar. Configure a URL local no Auth. Para login social, habilite os provedores e autorize `http://localhost:3000/api/auth/callback`.
-3. Se ainda não houver `.env.local`, copie [.env.example](.env.example) com `Copy-Item .env.example .env.local`. Preencha o arquivo local com as credenciais do ambiente de teste e remova a linha `NODE_ENV` copiada para deixar que os comandos do Next.js selecionem o modo de execução.
-4. Execute `npm run dev` e abra [localhost:3000](http://localhost:3000). Use cadastro fictício e uma imagem autorizada. Se a confirmação de e-mail estiver ativa, use uma caixa de teste que a equipe controla. Após completar o perfil, acesse **Criar look** e publique.
+**Requisitos:** Node.js 24, npm e um projeto Supabase configurado com Auth, PostgreSQL e Storage.
 
-| Variável | Onde é usada |
+1. Obtenha o código da branch `preview/pink-dream` e instale as dependências:
+
+   ```powershell
+   npm.cmd ci
+   ```
+
+2. Copie [`.env.example`](.env.example) para `.env.local` e configure as credenciais do **seu ambiente de desenvolvimento**. Remova a linha `NODE_ENV` do arquivo copiado, se presente. Nunca coloque credenciais reais no Git.
+3. Prepare um **projeto Supabase descartável** para desenvolvimento. Revise e aplique as [migrations](supabase/migrations/) na ordem dos nomes, confirmando o destino antes de executar. Configure as URLs permitidas no Supabase Auth de acordo com a URL da aplicação.
+4. Inicie:
+
+   ```powershell
+   npm.cmd run dev
+   ```
+
+5. Acesse [http://localhost:3000](http://localhost:3000). Para testar a publicação, utilize uma conta de teste e imagens cujo uso seja autorizado.
+
+### Variáveis de ambiente
+
+| Variável | Finalidade |
 | --- | --- |
-| `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_DEFAULT_LOCALE` | URL da instalação e idioma. Exemplo local `http://localhost:3000` e `pt-BR` |
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | API do Supabase e chave publicável do ambiente escolhido |
-| `SUPABASE_SECRET_KEY` | Servidor. Operações protegidas de onboarding, publicação e Storage |
-| `GROQ_API_KEY` | Servidor. Necessária para gerar sugestões reais de legenda |
-| `GROQ_MODEL` | Servidor. Opcional, padrão `openai/gpt-oss-120b`. O modelo deve aceitar saída estruturada estrita |
-| `FEATURE_REAL_MONEY_PAYMENTS_ENABLED`, `FEATURE_REWARDED_ADS_ENABLED` | Flags de servidor. Use `false` para ambas |
+| `NEXT_PUBLIC_APP_URL` | URL base da instalação; deve ser diferente entre Preview e Production |
+| `NEXT_PUBLIC_DEFAULT_LOCALE` | Idioma padrão (`pt-BR`) |
+| `NEXT_PUBLIC_SUPABASE_URL` | Endpoint do projeto Supabase |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Chave publicável usada pelo cliente |
+| `SUPABASE_SECRET_KEY` | Credencial privada, exclusivamente do servidor |
+| `GROQ_API_KEY` | Credencial privada do assistente de legendas |
+| `GROQ_MODEL` | Modelo de IA, opcional |
+| `FEATURE_REAL_MONEY_PAYMENTS_ENABLED` | Flag de pagamentos reais; manter `false` |
+| `FEATURE_REWARDED_ADS_ENABLED` | Flag de anúncios recompensados; manter `false` |
 
-`.env.local` é ignorado pelo Git. O Next.js define `NODE_ENV` de acordo com o comando. Mantenha as chaves privadas no ambiente do servidor.
+Os ambientes de hospedagem e as URLs de callback devem ser configurados nos respectivos serviços. As variáveis secretas **não** devem ser incluídas no repositório.
 
-## Arquitetura e rotas
+## Qualidade e testes
 
-React 19 e Tailwind 4 compõem a interface. Next.js 16 (App Router) e TypeScript implementam páginas e APIs. O Supabase fornece Auth, PostgreSQL e Storage. O editor envia imagens e campos ao servidor, que valida e recodifica a mídia com Sharp antes da gravação. A IA usa GroqCloud a partir do servidor, com validação via Zod.
+Na validação local mais recente da correção de recuperação de senha, foram relatados:
 
-| Entrada | Função |
-| --- | --- |
-| `/entrar`, `/criar-conta`, `/onboarding` | Entrar, cadastrar e concluir perfil |
-| `/looks/novo` → `POST /api/looks/publish` | Publicar um look persistido em `posts`, com referências à mídia e às hashtags |
-| `/feed`, `/perfil/[username]`, `/explorar` | Consultar looks autorizados pelo servidor e pelo banco |
-| `PATCH` e `DELETE /api/looks/[postId]` | Editar campos e excluir publicação própria pelo menu |
-| `GET /api/looks/media/[imageId]` | Ler mídia mediante autorização |
-| `POST /api/looks/caption-suggestion` | Sugerir legenda e hashtags para revisão no editor |
+- **186 testes Vitest aprovados em 19 arquivos**.
+- **TypeScript e ESLint aprovados**.
+- **Build concluído**, com pré-render de **18/18 páginas**, em uma cópia isolada no Windows. Para contornar uma falha `EPERM` de criação concorrente de diretórios, a execução utilizou `CIRCLE_NODE_TOTAL=2` e `UV_THREADPOOL_SIZE=1` apenas no processo de build.
 
-O usuário descreve o look antes de clicar em **Gerar com IA**. A interface avisa que a descrição vai ao GroqCloud e que a sugestão precisa de revisão. O provedor pode ficar indisponível ou atingir a quota, e a edição manual continua disponível. A edição de um look altera texto e hashtags. Pagamentos reais, anúncios recompensados e chat ficam fora do fluxo acadêmico.
-
-## Resultados verificados
-
-O laboratório em PostgreSQL/PGlite reaplicou as oito migrations e executou CRUD pelas RPCs, JOIN, agregação e `EXPLAIN (ANALYZE, BUFFERS, TIMING OFF)` em dados fictícios. Com `posts_feed_cursor_idx`, o plano passou de leitura por bitmap com ordenação para `Index Only Scan`, com as mesmas 12 linhas na mesma ordem. [Planos e evidências](docs/academico/evidencias/README.md#e3-e-e4--integridade-sql-e-índice)
-
-Em 29/11/2026, o autor testou cadastro com confirmação de e-mail e o CRUD completo no Preview publicado. Após recarregar o feed, o look continuou visível. O teste com GroqCloud gerou legenda e hashtags, aplicadas no editor e exibidas no feed. As capturas em celular mostram a navegação e o cartão de publicação. [Evidências do Preview](docs/academico/evidencias/README.md)
-
-Na Fase 3.22, o build completo, 176 testes Vitest, TypeScript e ESLint passaram na cópia isolada da atualização de autenticação. [Registro histórico dos testes](docs/academico/evidencias/E6-testes-locais.md) · [Resultado final](docs/academico/entrega.md#validação)
-
-## Testes e documentação
+Comandos usuais:
 
 ```powershell
-npm run lint
-npm run typecheck
-npm test
-npm run build
-npx playwright install chromium
-npm run test:e2e
-node docs/academico/sql/laboratorio.mjs
+npm.cmd run typecheck
+npm.cmd run lint
+npm.cmd run test
+npm.cmd run build
 ```
 
-O laboratório aplica as migrations em PostgreSQL embutido no PGlite, usa dados fictícios e gera resultados de CRUD SQL, JOIN, agregação e EXPLAIN em uma pasta temporária. O fluxo completo de cadastro e publicação requer Supabase com Auth e Storage, e a geração de legenda requer a chave Groq. Os scripts `test:rls:real` e `test:rls:cleanup` podem usar um Supabase remoto.
+Os testes automatizados não substituem os testes reais dos fluxos de e-mail e autenticação. Foram confirmados manualmente login, feed e sessão preservada após F5 em Production; o fluxo completo de recuperação de senha permanece pendente de validação real.
 
-- [Relatório técnico](docs/academico/relatorio.md)
-- [Diagrama relacional](docs/academico/diagrama-banco.md)
-- [Matriz do edital](docs/academico/matriz-requisitos.md)
-- [Evidências E1–E6](docs/academico/evidencias/README.md)
-- [Conferência da entrega](docs/academico/entrega.md)
+## Estado atual e evolução
+
+O núcleo de autenticação, publicação, consulta e gerenciamento de looks está implementado. A experiência já inclui integração real com o GroqCloud, com evidências de sugestão aplicada a uma publicação. Recursos sociais, personalização e moderação continuam em evolução; sua disponibilidade pode variar entre telas e ambientes. Pagamentos reais e anúncios recompensados estão desativados.
+
+## Documentação
+
+- [Relatório técnico do LookRoom](docs/academico/relatorio.md) — produto, arquitetura, persistência, segurança, IA e resultados.
+- [Modelo relacional](docs/academico/diagrama-banco.md) — entidades e relacionamentos.
+- [Consultas SQL e laboratório](docs/academico/sql/) — JOIN, agregação, índice e EXPLAIN.
+- [Evidências e resultados de testes](docs/academico/evidencias/README.md) — capturas E1–E6 e registros de execução.
+- [Registro de entrega e ambientes](docs/academico/entrega.md) — histórico verificável de publicação e validação.
+- [Matriz de requisitos acadêmicos](docs/academico/matriz-requisitos.md) — anexo de conferência específico da avaliação.
+
+O projeto é desenvolvido por **Thiago José Gomes**. A documentação acadêmica complementa o registro técnico do produto; não define seu propósito nem limita sua evolução.
