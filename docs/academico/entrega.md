@@ -11,7 +11,7 @@
 
 ## Vercel
 
-O autor confirmou em 29/11/2026 que a URL da branch abre em navegador sem autenticação do Vercel. O acesso ao Preview e o login do próprio LookRoom são verificações distintas. Os testes manuais foram relatados no Preview. O item do edital que menciona teste no endereço de Production segue parcial. [Preview público](https://lookroom-git-preview-pink-dream-tjmlb.vercel.app) · [Capturas em celular](evidencias/README.md#e6--preview-público-e-mobile)
+O Preview público foi validado manualmente em 29/11/2026. Em 02/12/2026, a Vercel confirmou o deployment **Production Ready** a partir do commit `80f9976` da branch `preview/pink-dream`, sem alterar a branch `main`. O autor relatou login com conta existente, acesso ao `/feed`, publicações visíveis e sessão preservada após F5 no domínio de Production. A recuperação de senha **ainda não foi aprovada**: o link anterior retornou ao login; novas solicitações foram bloqueadas pelo limite de envio (`429`, `over_email_send_rate_limit`) observado nos logs do Supabase. O tratamento de erro foi corrigido no código da branch em commit posterior, aguardando reteste após liberação da cota. Evidência de teste manual e status de deploy não substituem evidência da recuperação funcional. [Production](https://lookroom-ten.vercel.app) · [Preview](https://lookroom-git-preview-pink-dream-tjmlb.vercel.app) · [Capturas em celular](evidencias/README.md#e6--preview-público-e-mobile)
 
 | Verificação no Preview | Registro |
 | --- | --- |
@@ -30,4 +30,4 @@ O índice reúne as capturas E1, E2, E5 e E6 e os resultados do laboratório em 
 ## Pendências de submissão
 
 1. Confirmar o acesso do docente à branch privada e registrar a autoria e as contribuições individuais confirmadas.
-2. Revisar o diff acadêmico antes de commit e push, mediante autorização. Enviar a branch de avaliação, a URL do Preview e o índice das evidências.
+2. Registrar capturas do funcionamento no domínio Production, verificar recuperação de senha após liberação de cota e confirmar a configuração de callbacks do Supabase. Enviar a branch de avaliação, a URL de Production e o índice das evidências.
