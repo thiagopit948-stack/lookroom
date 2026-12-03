@@ -21,12 +21,12 @@ Para avaliação ou colaboração, o proprietário precisa conceder acesso ao re
 
 | Ambiente | URL | Situação verificada |
 | --- | --- | --- |
-| **Production** | [lookroom-ten.vercel.app](https://lookroom-ten.vercel.app) | Deploy `80f9976`, estado Ready. Login, feed, publicações e sessão após F5 confirmados manualmente pelo autor |
+| **Production** | [lookroom-ten.vercel.app](https://lookroom-ten.vercel.app) | Deploy `df58601`, estado Ready. Login, feed, sessão após F5 e recuperação de senha confirmados manualmente pelo autor |
 | **Preview** | [lookroom-git-preview-pink-dream-tjmlb.vercel.app](https://lookroom-git-preview-pink-dream-tjmlb.vercel.app) | A branch `preview/pink-dream` recebeu a correção SSR `e874244`, cujo deploy foi confirmado Ready |
 
 O projeto utiliza variáveis de ambiente separadas para as URLs do aplicativo e credenciais restritas ao servidor. **Production e Preview compartilham temporariamente o mesmo Supabase DEV**, portanto os dados persistidos não são isolados entre ambientes.
 
-A correção do fluxo de recuperação de senha está publicada no **Preview**, mas o teste real do link ainda não foi concluído. O endereço Production continua na versão anterior à correção. Em teste real anterior, o link de recuperação retornou ao login e novas tentativas foram bloqueadas pelo Supabase com `429 / over_email_send_rate_limit`; os testes automatizados não equivalem à validação do envio de e-mails.
+A correção SSR da recuperação de senha foi publicada inicialmente no **Preview** e posteriormente em **Production** no commit `df58601`. O autor confirmou que conseguiu salvar uma nova senha com um link real no Preview e, após nova tentativa no domínio oficial, informou que a recuperação passou a funcionar em Production. O problema anterior de redirecionamento ao login foi superado no teste mais recente; o Supabase apresentou também um limite temporário de envio (`429 / over_email_send_rate_limit`) durante a investigação. Não há capturas específicas do teste de recuperação anexadas.
 
 ## Validação
 
@@ -40,7 +40,7 @@ A correção do fluxo de recuperação de senha está publicada no **Preview**, 
 | IA | Sugestão real via GroqCloud, aplicada ao editor e publicada, documentada em [E5](evidencias/README.md#e5--ia-real) |
 | Interface móvel | Feed em navegador móvel, documentado em [E6](evidencias/README.md#e6--preview-público-e-mobile) |
 | Production | Login, feed e sessão após F5 confirmados pelo autor; capturas específicas desse ambiente ainda não anexadas |
-| Recuperação de senha | Correção SSR validada localmente com mocks; envio e link reais ainda exigem reteste |
+| Recuperação de senha | Correção SSR validada por testes automatizados e pelo fluxo real relatado pelo autor em Preview e Production; sem captura específica anexada |
 
 O build foi executado em uma cópia isolada no Windows com `CIRCLE_NODE_TOTAL=2` e `UV_THREADPOOL_SIZE=1` somente no processo. Esse ajuste contornou uma falha `EPERM` relacionada a concorrência de criação de diretórios, sem mudanças permanentes no código da aplicação. [Histórico de testes](evidencias/E6-testes-locais.md).
 
@@ -52,4 +52,4 @@ O build foi executado em uma cópia isolada no Windows com `CIRCLE_NODE_TOTAL=2`
 - [Índice de evidências](evidencias/README.md) — materiais E1–E6.
 - [Matriz de requisitos acadêmicos](matriz-requisitos.md) — conferência complementar específica da avaliação.
 
-**Pontos ainda a validar:** teste real da recuperação de senha na versão corrigida, publicação posterior dessa correção em Production e evidências próprias do domínio Production. Nenhum desses resultados é declarado concluído sem teste correspondente.
+**Documentação complementar pendente:** anexar, se necessário, capturas específicas do domínio Production, incluindo a recuperação de senha. Os testes reais de recuperação foram confirmados pelo autor, mas sua comprovação em imagem não foi adicionada ao repositório.
