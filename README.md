@@ -20,7 +20,7 @@ O **LookRoom** é uma plataforma social voltada à moda em jogos, criada para qu
 - **Receber sugestões com IA:** informar uma descrição e gerar uma sugestão de legenda e hashtags via GroqCloud, com revisão antes da publicação.
 - **Usar no computador ou celular:** interface responsiva com identidade visual Pink Dream.
 
-A autenticação utiliza Supabase Auth. O fluxo de cadastro por e-mail, login e confirmação foi testado. **A recuperação de senha está em validação:** uma correção SSR/PKCE foi publicada no Preview, mas o fluxo real de redefinição ainda precisa de reteste com e-mail válido antes de ser considerado concluído em Production.
+A autenticação utiliza Supabase Auth. Os fluxos de cadastro, login e confirmação de e-mail foram testados. **A recuperação de senha foi validada manualmente no Preview e em Production:** após receber um novo e-mail, o usuário conseguiu concluir a redefinição da senha. A correção SSR/PKCE correspondente está publicada nos dois ambientes.
 
 ## Tecnologias
 
@@ -114,7 +114,7 @@ npm.cmd run test
 npm.cmd run build
 ```
 
-Os testes automatizados não substituem os testes reais dos fluxos de e-mail e autenticação. Foram confirmados manualmente login, feed e sessão preservada após F5 em Production; o fluxo completo de recuperação de senha permanece pendente de validação real.
+Além dos testes automatizados, foram confirmados manualmente login, feed, sessão preservada após F5 e recuperação de senha no ambiente Production. A validação da recuperação foi relatada pelo autor após testar o fluxo real; não há captura específica desse teste anexada ao repositório.
 
 ## Estado atual e evolução
 
