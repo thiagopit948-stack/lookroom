@@ -2,8 +2,31 @@ import 'server-only';
 
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import type { NextRequest, NextResponse } from 'next/server';
 import { getValidatedPublicEnv } from '@/lib/env';
 import type { Database } from './database.types';
+
+/** Grava a sessão diretamente na resposta de redirecionamento do callback. */
+export function createSupabaseCallbackClient(request: NextRequest, response: NextResponse) {
+  const env = getValidatedPublicEnv();
+  return createServerClient<Database>(
+    env.NEXT_PUBLIC_SUPABASE_URL,
+    env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    {
+      cookies: {
+        getAll: () => request.cookies.getAll(),
+        setAll(cookiesToSet, headers) {
+          for (const { name, value, options } of cookiesToSet) {
+            response.cookies.set(name, value, options);
+          }
+          for (const [name, value] of Object.entries(headers)) {
+            response.headers.set(name, value);
+          }
+        },
+      },
+    },
+  );
+}
 
 /**
  * Cliente Supabase SSR para Server Components, Server Actions e Route Handlers.

@@ -9,9 +9,12 @@ import AboutPage from '@/app/sobre/page';
 import { CURRENT_TERMS_VERSION } from '@/modules/auth/domain/schemas';
 import { signPendingSignup } from '@/modules/auth/server/pending-signup';
 
-const mocks = vi.hoisted(() => ({ session: vi.fn(), serverClient: vi.fn(), adminClient: vi.fn() }));
+const mocks = vi.hoisted(() => ({ session: vi.fn(), serverClient: vi.fn(), callbackClient: vi.fn(), adminClient: vi.fn() }));
 vi.mock('@/modules/auth/server/session', () => ({ getAuthenticatedSessionContext: mocks.session }));
-vi.mock('@/lib/supabase/server', () => ({ createSupabaseServerClient: mocks.serverClient }));
+vi.mock('@/lib/supabase/server', () => ({
+  createSupabaseServerClient: mocks.serverClient,
+  createSupabaseCallbackClient: mocks.callbackClient,
+}));
 vi.mock('@/lib/supabase/admin', () => ({ createSupabaseRestrictedAdminClient: mocks.adminClient }));
 vi.mock('@/lib/env', () => ({ isSupabaseRuntimeConfigured: () => true }));
 vi.mock('@/modules/auth/ui/sign-in-form', () => ({ SignInForm: () => null }));
@@ -28,7 +31,7 @@ describe('Entrada e login', () => {
     ['suspended', '/conta'],
   ])('redireciona / no estado %s para %s', async (status, destination) => {
     mocks.session.mockResolvedValue({ status });
-    await expect(HomePage()).rejects.toMatchObject({ digest: expect.stringContaining(`;${destination};`) });
+    await expect(HomePage({ searchParams: Promise.resolve({}) })).rejects.toMatchObject({ digest: expect.stringContaining(`;${destination};`) });
   });
 
   it.each([
@@ -109,10 +112,10 @@ describe('Callback de autenticação', () => {
     getUser.mockReset();
     rpc.mockReset().mockResolvedValue({ error: null });
     updateUser.mockReset().mockResolvedValue({ error: null });
-    verifiedOtp.mockReset().mockResolvedValue({ error: null });
-    exchangeCode.mockReset().mockResolvedValue({ error: null });
+    verifiedOtp.mockReset().mockResolvedValue({ data: { session: {} }, error: null });
+    exchangeCode.mockReset().mockResolvedValue({ data: { session: {}, redirectType: null }, error: null });
     mocks.adminClient.mockClear().mockReturnValue({ rpc });
-    mocks.serverClient.mockResolvedValue({
+    mocks.callbackClient.mockReturnValue({
       auth: { getUser, verifyOtp: verifiedOtp, exchangeCodeForSession: exchangeCode, updateUser },
       from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null }) }) }) }),
     });

@@ -2,7 +2,7 @@ import type { EmailOtpType } from '@supabase/supabase-js';
 import { NextResponse, type NextRequest } from 'next/server';
 import { isSupabaseRuntimeConfigured } from '@/lib/env';
 import { sanitizeInternalRedirectPath } from '@/lib/security/redirect';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { createSupabaseCallbackClient } from '@/lib/supabase/server';
 import { completeAccountOnboardingForUser } from '@/modules/auth/server/complete-account-onboarding';
 import { clearedPendingSignup, verifyPendingSignup } from '@/modules/auth/server/pending-signup';
 
@@ -35,41 +35,42 @@ export async function GET(request: NextRequest) {
   errorRedirect.pathname = '/entrar';
   errorRedirect.search = '?erro=confirmacao';
 
+  const response = NextResponse.redirect(errorRedirect, {
+    headers: { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' },
+  });
   if (!isSupabaseRuntimeConfigured()) {
-    return NextResponse.redirect(errorRedirect);
+    return response;
   }
 
-  const supabase = await createSupabaseServerClient();
-  let authSucceeded = false;
+  const supabase = createSupabaseCallbackClient(request, response);
+  let isRecovery = rawType === 'recovery' || safeNext === '/atualizar-senha';
 
   if (code) {
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    authSucceeded = !error;
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    if (error || !data?.session) return response;
+    // O SDK sinaliza a recuperação no storage PKCE, mesmo sem next ou type na URL.
+    isRecovery ||= 'redirectType' in data && data.redirectType === 'recovery';
   } else if (tokenHash && isAllowedOtpType(rawType)) {
-    const { error } = await supabase.auth.verifyOtp({
+    const { data, error } = await supabase.auth.verifyOtp({
       type: rawType,
       token_hash: tokenHash,
     });
-    authSucceeded = !error;
-  }
-
-  if (!authSucceeded) {
-    return NextResponse.redirect(errorRedirect);
+    if (error || !data?.session) return response;
+  } else {
+    return response;
   }
 
   // Fluxo de redefinição de senha segue diretamente para a tela protegida de nova senha
-  if (rawType === 'recovery' || safeNext === '/atualizar-senha') {
-    const recoveryTarget = request.nextUrl.clone();
-    recoveryTarget.pathname = '/atualizar-senha';
-    recoveryTarget.search = '';
-    return NextResponse.redirect(recoveryTarget);
+  if (isRecovery) {
+    response.headers.set('Location', new URL('/atualizar-senha', request.nextUrl.origin).href);
+    return response;
   }
 
   const { data: userData, error: userError } = await supabase.auth.getUser();
   const user = userData?.user;
 
   if (userError || !user || user.is_anonymous === true || !user.email_confirmed_at) {
-    return NextResponse.redirect(errorRedirect);
+    return response;
   }
 
   const { data: existingProfile } = await supabase
@@ -88,19 +89,15 @@ export async function GET(request: NextRequest) {
       if (!rpcError) {
         await supabase.auth.updateUser({ data: clearedPendingSignup });
 
-        const destination = request.nextUrl.clone();
-        destination.pathname = '/feed';
-        destination.search = '';
-        return NextResponse.redirect(destination);
+        response.headers.set('Location', new URL('/feed', request.nextUrl.origin).href);
+        return response;
       }
     }
 
-    const onboardingRedirect = request.nextUrl.clone();
-    onboardingRedirect.pathname = '/onboarding';
-    onboardingRedirect.search = '';
-    return NextResponse.redirect(onboardingRedirect);
+    response.headers.set('Location', new URL('/onboarding', request.nextUrl.origin).href);
+    return response;
   }
 
-  const destination = new URL(safeNext, request.nextUrl.origin);
-  return NextResponse.redirect(destination);
+  response.headers.set('Location', new URL(safeNext, request.nextUrl.origin).href);
+  return response;
 }
